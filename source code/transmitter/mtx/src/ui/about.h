@@ -29,9 +29,6 @@ static const char thirdPartyNoticesText[] PROGMEM =
   "Arduino-Lora library"
   "\nCopyright (c) 2016 Sandeep Mistry"
   "\f"
-  "TinyGPS++ library"
-  "\nCopyright (C) 2008-2013 Mikal Hart"
-  "\f"
   "Special thanks to all the contributors to the Arduino core "
   "and standard libraries that this software uses.";
 
