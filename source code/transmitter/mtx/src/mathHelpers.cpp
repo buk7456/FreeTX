@@ -203,26 +203,25 @@ int32_t calcTangent(int16_t xValues[], int16_t yValues[], uint8_t numValues, uin
 //--------------------------------------------------------------------------------------------------
 
 /**
- * Great-circle distance between two points on Earth.
- * Positions are specified as signed decimal degrees, both latitude and longitude.
- * Returns the Distance in metres along the surface of earth.
+ * Returns the distance in metres along the surface of earth, between two points specified as 
+ * signed decimal degrees (latitude and longitude).
  *
  * Method:
- *   Treats Earth as a sphere of radius 6,371,000 m and computes the central
- *   angle with the numerically stable atan2 form of the spherical Vincenty
- *   formula. Unlike the plain law of cosines, it stays accurate for very
- *   short distances and for nearly antipodal points.
+ *   Uses the Great-circle distance, treats Earth as a sphere of radius 6,371,000 m and 
+ *   computes the central angle with the numerically stable atan2 form of the spherical Vincenty formula. 
+ *   Unlike the plain law of cosines, it stays accurate for very short distances and for nearly antipodal points.
  *
  * Accuracy:
- *   Model error is up to about 0.5% because Earth is an oblate spheroid, not
- *   a sphere. For survey-grade results use an ellipsoidal method.
+ *   Model error is up to about 0.5% because Earth is an oblate spheroid, not a sphere. 
+ *   For survey-grade results use an ellipsoidal method instead.
  *
  * Limitations:
  *   - No input validation: out-of-range latitudes or NaN inputs give meaningless results.
- *   - On boards where double is 32-bit (e.g. AVR Arduinos), floating-point rounding can 
+ *   - On boards where a double is 32-bit (e.g. AVR Arduinos), floating-point rounding can 
  *     dominate over short distances (tens of meters).
  *
- * Original algorithm and implementation courtesy of Maarten Lamers.
+ * See the following Wikipedia article for reference.
+ * https://en.wikipedia.org/wiki/Great-circle_distance
  */
 
 double distanceBetween(double lat1, double long1, double lat2, double long2)
@@ -241,7 +240,7 @@ double distanceBetween(double lat1, double long1, double lat2, double long2)
   double cosPhi2 = cos(phi2);
 
   double y = sqrt(sq((cosPhi1 * sinPhi2) - (sinPhi1 * cosPhi2 * cosDLon)) + sq(cosPhi2 * sinDLon));
-  double x = sinPhi1 * sinPhi2 + cosPhi1 * cosPhi2 * cosDLon;
+  double x = (sinPhi1 * sinPhi2) + (cosPhi1 * cosPhi2 * cosDLon);
 
   return atan2(y, x) * EARTH_RADIUS_METRES;
 }
