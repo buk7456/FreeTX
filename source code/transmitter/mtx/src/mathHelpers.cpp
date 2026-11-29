@@ -240,7 +240,7 @@ double distanceBetween(double lat1, double long1, double lat2, double long2)
   double sinPhi2 = sin(phi2);
   double cosPhi2 = cos(phi2);
 
-  double y = sqrt(sq(cosPhi1 * sinPhi2 - sinPhi1 * cosPhi2 * cosDLon) + sq(cosPhi2 * sinDLon));
+  double y = sqrt(sq((cosPhi1 * sinPhi2) - (sinPhi1 * cosPhi2 * cosDLon)) + sq(cosPhi2 * sinDLon));
   double x = sinPhi1 * sinPhi2 + cosPhi1 * cosPhi2 * cosDLon;
 
   return atan2(y, x) * EARTH_RADIUS_METRES;
