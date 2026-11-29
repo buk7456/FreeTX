@@ -16,11 +16,12 @@ int32_t divRoundClosest(int32_t n, int32_t d)
 
 //--------------------------------------------------------------------------------------------------
 
-//Implementation of linear Interpolation using integers
-//The x values must be ordered in ascending
-//Formula used is y = y0 + ((x - x0)*(y1 - y0))/(x1 - x0);
-//For infinite slope we simply return the immediate left y value if x is in the first half
-//or the immediate right y value if x is in the second half
+// Implementation of linear Interpolation using integers.
+// The x values must be ordered in ascending.
+// Formula used is y = y0 + ((x - x0)*(y1 - y0))/(x1 - x0).
+// For infinite slope we simply return the immediate left y value if x is in the first half
+// or the immediate right y value if x is in the second half.
+// The implementation works well enough for our range of -500 to 500 without internally overflowing.
 
 int16_t linearInterpolate(int16_t xValues[], int16_t yValues[], uint8_t numValues, int16_t xVal)
 {
@@ -71,7 +72,8 @@ int16_t linearInterpolate(int16_t xValues[], int16_t yValues[], uint8_t numValue
 // up the math to avoid losing precision. A multiplier of say 1000 is sufficient for our application.
 // We then scale back the result after calculations.
 // For infinite slope we simply return the immediate left y value if x is in the first half
-// or the immediate right y value if x is in the second half
+// or the immediate right y value if x is in the second half.
+// The implementation works well enough for our range of -500 to 500 without internally overflowing.
 
 int16_t cubicHermiteInterpolate(int16_t xValues[], int16_t yValues[], uint8_t numValues, int16_t xVal)
 {
@@ -200,29 +202,46 @@ int32_t calcTangent(int16_t xValues[], int16_t yValues[], uint8_t numValues, uin
 
 //--------------------------------------------------------------------------------------------------
 
-//Taken from the TinyGPS++ library.
+/**
+ * Great-circle distance between two points on Earth.
+ * Positions are specified as signed decimal degrees, both latitude and longitude.
+ * Returns the Distance in metres along the surface of earth.
+ *
+ * Method:
+ *   Treats Earth as a sphere of radius 6,371,000 m and computes the central
+ *   angle with the numerically stable atan2 form of the spherical Vincenty
+ *   formula. Unlike the plain law of cosines, it stays accurate for very
+ *   short distances and for nearly antipodal points.
+ *
+ * Accuracy:
+ *   Model error is up to about 0.5% because Earth is an oblate spheroid, not
+ *   a sphere. For survey-grade results use an ellipsoidal method.
+ *
+ * Limitations:
+ *   - No input validation: out-of-range latitudes or NaN inputs give meaningless results.
+ *   - On boards where double is 32-bit (e.g. AVR Arduinos), floating-point rounding can 
+ *     dominate over short distances (tens of meters).
+ *
+ * Original algorithm and implementation courtesy of Maarten Lamers.
+ */
 
 double distanceBetween(double lat1, double long1, double lat2, double long2)
 {
-  // returns distance in meters between two positions, both specified
-  // as signed decimal-degrees latitude and longitude. Uses great-circle
-  // distance computation for hypothetical sphere of radius 6372795 meters.
-  // Because Earth is no exact sphere, rounding errors may be up to 0.5%.
-  // Courtesy of Maarten Lamers
-  double delta = radians(long1-long2);
-  double sdlong = sin(delta);
-  double cdlong = cos(delta);
-  lat1 = radians(lat1);
-  lat2 = radians(lat2);
-  double slat1 = sin(lat1);
-  double clat1 = cos(lat1);
-  double slat2 = sin(lat2);
-  double clat2 = cos(lat2);
-  delta = (clat1 * slat2) - (slat1 * clat2 * cdlong);
-  delta = sq(delta);
-  delta += sq(clat2 * sdlong);
-  delta = sqrt(delta);
-  double denom = (slat1 * slat2) + (clat1 * clat2 * cdlong);
-  delta = atan2(delta, denom);
-  return delta * 6372795;
+  const double EARTH_RADIUS_METRES = 6371000.0;
+
+  double phi1 = radians(lat1);
+  double phi2 = radians(lat2);
+  double dLon = radians(long1 - long2);
+
+  double sinDLon = sin(dLon);
+  double cosDLon = cos(dLon);
+  double sinPhi1 = sin(phi1);
+  double cosPhi1 = cos(phi1);
+  double sinPhi2 = sin(phi2);
+  double cosPhi2 = cos(phi2);
+
+  double y = sqrt(sq(cosPhi1 * sinPhi2 - sinPhi1 * cosPhi2 * cosDLon) + sq(cosPhi2 * sinDLon));
+  double x = sinPhi1 * sinPhi2 + cosPhi1 * cosPhi2 * cosDLon;
+
+  return atan2(y, x) * EARTH_RADIUS_METRES;
 }
