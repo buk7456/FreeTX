@@ -134,9 +134,7 @@ void ui_handler_telemetry()
     case CONTEXT_MENU_SENSOR_TEMPLATES:
       {
         enum {
-          ITEM_EXTVOLTS_2S,
-          ITEM_EXTVOLTS_3S,
-          ITEM_EXTVOLTS_4S,
+          ITEM_EXT_VOLTS,
           ITEM_RSSI,
           ITEM_LINK_QUALITY,
           ITEM_GNSS,
@@ -147,9 +145,7 @@ void ui_handler_telemetry()
         };
         
         contextMenuInitialise();
-        contextMenuAddItem(PSTR("External volts 2S"), ITEM_EXTVOLTS_2S);
-        contextMenuAddItem(PSTR("External volts 3S"), ITEM_EXTVOLTS_3S);
-        contextMenuAddItem(PSTR("External volts 4S"), ITEM_EXTVOLTS_4S);
+        contextMenuAddItem(PSTR("External voltage"), ITEM_EXT_VOLTS);
         contextMenuAddItem(PSTR("Link quality"), ITEM_LINK_QUALITY);
         contextMenuAddItem(PSTR("RSSI"), ITEM_RSSI);
         bool isGNSSAlreadyAdded = false;
@@ -169,13 +165,11 @@ void ui_handler_telemetry()
           contextMenuAddItem(PSTR("GNSS/GPS"), ITEM_GNSS);
         contextMenuDraw();
         
-        if(contextMenuSelectedItemID == ITEM_EXTVOLTS_2S)  loadSensorTemplateExtVolts2S(thisTelemIdx);
-        if(contextMenuSelectedItemID == ITEM_EXTVOLTS_3S)  loadSensorTemplateExtVolts3S(thisTelemIdx);
-        if(contextMenuSelectedItemID == ITEM_EXTVOLTS_4S)  loadSensorTemplateExtVolts4S(thisTelemIdx);
-        if(contextMenuSelectedItemID == ITEM_RSSI)         loadSensorTemplateRSSI(thisTelemIdx);
+        if(contextMenuSelectedItemID == ITEM_EXT_VOLTS) changeToScreen(CONTEXT_MENU_SENSOR_TEMPLATES_EXTERNAL_VOLTS);
+        if(contextMenuSelectedItemID == ITEM_RSSI) loadSensorTemplateRSSI(thisTelemIdx);
         if(contextMenuSelectedItemID == ITEM_LINK_QUALITY) loadSensorTemplateLinkQuality(thisTelemIdx);
 
-        if(contextMenuSelectedItemID == ITEM_GNSS)         
+        if(contextMenuSelectedItemID == ITEM_GNSS)
         {
           loadSensorTemplateGNSS(thisTelemIdx);
           if(Sys.defaultGnssUnits == GNSS_DEFAULT_UNITS_NONE)
@@ -187,16 +181,98 @@ void ui_handler_telemetry()
           }
         }
 
-        if(contextMenuSelectedItemID == ITEM_GNSS_SPEED)   loadSensorTemplateGNSSSpeed(thisTelemIdx);
-        if(contextMenuSelectedItemID == ITEM_GNSS_DISTANCE)  loadSensorTemplateGNSSDistance(thisTelemIdx);
-        if(contextMenuSelectedItemID == ITEM_GNSS_AGL_ALTITUDE)  loadSensorTemplateGNSSAGLAltitude(thisTelemIdx);
-        if(contextMenuSelectedItemID == ITEM_GNSS_MSL_ALTITUDE)  loadSensorTemplateGNSSMSLAltitude(thisTelemIdx);
+        if(contextMenuSelectedItemID == ITEM_GNSS_SPEED) loadSensorTemplateGNSSSpeed(thisTelemIdx);
+        if(contextMenuSelectedItemID == ITEM_GNSS_DISTANCE) loadSensorTemplateGNSSDistance(thisTelemIdx);
+        if(contextMenuSelectedItemID == ITEM_GNSS_AGL_ALTITUDE) loadSensorTemplateGNSSAGLAltitude(thisTelemIdx);
+        if(contextMenuSelectedItemID == ITEM_GNSS_MSL_ALTITUDE) loadSensorTemplateGNSSMSLAltitude(thisTelemIdx);
         
-        if(contextMenuSelectedItemID != 0xff && contextMenuSelectedItemID != ITEM_GNSS) 
+        if(contextMenuSelectedItemID != 0xff && contextMenuSelectedItemID != ITEM_GNSS && contextMenuSelectedItemID != ITEM_EXT_VOLTS)
           changeToScreen(SCREEN_TELEMETRY);
         
         if(heldButton == KEY_SELECT) //exit
           changeToScreen(SCREEN_TELEMETRY);
+      }
+      break;
+
+    case CONTEXT_MENU_SENSOR_TEMPLATES_EXTERNAL_VOLTS:
+      {
+        enum {
+          ITEM_EXT_VOLTS_2S,
+          ITEM_EXT_VOLTS_3S,
+          ITEM_EXT_VOLTS_4S,
+          ITEM_EXT_VOLTS_OTHER,
+        };
+        
+        contextMenuInitialise();
+        contextMenuAddItem(PSTR("2S LiPo"), ITEM_EXT_VOLTS_2S);
+        contextMenuAddItem(PSTR("3S LiPo"), ITEM_EXT_VOLTS_3S);
+        contextMenuAddItem(PSTR("4S LiPo"), ITEM_EXT_VOLTS_4S);
+        contextMenuAddItem(PSTR("Other"), ITEM_EXT_VOLTS_OTHER);
+        contextMenuDraw();
+        
+        if(contextMenuSelectedItemID == ITEM_EXT_VOLTS_2S) loadSensorTemplateExtVolts2S(thisTelemIdx);
+        if(contextMenuSelectedItemID == ITEM_EXT_VOLTS_3S) loadSensorTemplateExtVolts3S(thisTelemIdx);
+        if(contextMenuSelectedItemID == ITEM_EXT_VOLTS_4S) loadSensorTemplateExtVolts4S(thisTelemIdx);
+
+        if(contextMenuSelectedItemID == ITEM_EXT_VOLTS_OTHER)
+        {
+          //load and edit the default
+          loadSensorTemplateExtVolts2S(thisTelemIdx);
+          Model.Telemetry[thisTelemIdx].alarmThreshold = 0;
+          Model.Telemetry[thisTelemIdx].alarmCondition = TELEMETRY_ALARM_CONDITION_NONE;
+          changeToScreen(SCREEN_CONFIGURE_EXTERNAL_VOLTAGE_TELEMETRY);
+        }
+
+        if(contextMenuSelectedItemID != 0xff && contextMenuSelectedItemID != ITEM_EXT_VOLTS_OTHER) 
+          changeToScreen(SCREEN_TELEMETRY);
+        
+        if(heldButton == KEY_SELECT) //exit
+          changeToScreen(SCREEN_TELEMETRY);
+      }
+      break;
+
+    case SCREEN_CONFIGURE_EXTERNAL_VOLTAGE_TELEMETRY:
+      {
+        telemetry_params_t *tlm = &Model.Telemetry[thisTelemIdx]; 
+
+        drawHeader(PSTR("External voltage"));
+
+        display.setCursor(0, 9);
+        display.print(F("Alerts:"));
+        display.setCursor(66, 9);
+        display.print(findStringInIdStr(enum_TelemetryAlarmCondition, tlm->alarmCondition));
+        
+        display.setCursor(0, 18);
+        display.print(F("Threshold:"));
+        display.setCursor(66, 18);
+        if(tlm->alarmCondition == TELEMETRY_ALARM_CONDITION_NONE)
+          display.print(F("N/A"));
+        else
+          printTelemParam(thisTelemIdx, tlm->alarmThreshold, true);
+
+        drawDottedHLine(0, 54, 128, BLACK, WHITE);
+        display.setCursor(78, 56);
+        display.print(F("[Finish]"));
+        if(focusedItem == 3)
+          drawCursor(70, 56);
+
+        if(focusedItem < 3)
+          drawCursor(58, focusedItem * 9);
+        
+        changeFocusOnUpDown(3);
+        toggleEditModeOnSelectClicked();
+
+        //edit items
+        if(focusedItem == 1)
+          tlm->alarmCondition = incDec(tlm->alarmCondition, 0, TELEMETRY_ALARM_CONDITION_COUNT - 1, INCDEC_WRAP, INCDEC_SLOW);
+        else if(focusedItem == 2 && tlm->alarmCondition != TELEMETRY_ALARM_CONDITION_NONE)
+          tlm->alarmThreshold = incDec(tlm->alarmThreshold, -30000, 30000, INCDEC_NOWRAP, INCDEC_NORMAL, INCDEC_FAST);
+        
+        //exit
+        if(focusedItem == 3 && clickedButton == KEY_SELECT)
+        {
+          changeToScreen(SCREEN_TELEMETRY);
+        }
       }
       break;
       
