@@ -84,6 +84,9 @@ void LCDST7920::drawVLine(uint8_t x, uint8_t y, uint8_t h, uint8_t color)
   if(x >= LCDWIDTH) 
     return;
   
+  if(h == 0)
+    return;
+  
   if(y >= LCDHEIGHT) 
   {
     //Handle the uint8_t wrapping around.
@@ -125,6 +128,9 @@ void LCDST7920::drawVLine(uint8_t x, uint8_t y, uint8_t h, uint8_t color)
 void LCDST7920::drawHLine(uint8_t x, uint8_t y, uint8_t w, uint8_t color)
 {
   if(y >= LCDHEIGHT)
+    return;
+  
+  if(w == 0)
     return;
 
   if(x >= LCDWIDTH)
