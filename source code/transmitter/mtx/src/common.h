@@ -248,6 +248,22 @@ enum displayed_units_e {
   UNITS_COUNT
 };
 
+enum external_voltage_source_e {
+  VOLTAGE_SOURCE_LITHIUM_POLYMER,
+  VOLTAGE_SOURCE_LITHIUM_ION,
+  VOLTAGE_SOURCE_LITHIUM_IRON_PHOSPHATE,
+  VOLTAGE_SOURCE_NICKEL_METAL_HYDRIDE,
+  VOLTAGE_SOURCE_LEAD_ACID,
+  VOLTAGE_SOURCE_ALKALINE,
+  VOLTAGE_SOURCE_ZINC_CARBON,
+  VOLTAGE_SOURCE_OTHER,
+
+  VOLTAGE_SOURCE_COUNT
+};
+
+extern uint8_t externalVoltageSource;
+extern uint8_t externalVoltageCellCount;
+
 //--- General telemetry
 
 #define NUM_CUSTOM_TELEMETRY  8
