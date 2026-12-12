@@ -269,6 +269,18 @@ const id_string_t enum_DisplayedUnits[] PROGMEM = {
   {0, ""}
 };
 
+const id_string_t enum_ExternalVoltageSource[] PROGMEM = {
+  {VOLTAGE_SOURCE_LITHIUM_POLYMER, "LiPo"},
+  {VOLTAGE_SOURCE_LITHIUM_ION, "Li-ion"},
+  {VOLTAGE_SOURCE_LITHIUM_IRON_PHOSPHATE, "LiFePO4"},
+  {VOLTAGE_SOURCE_NICKEL_METAL_HYDRIDE, "NiMH"},
+  {VOLTAGE_SOURCE_LEAD_ACID, "Lead-acid"},
+  {VOLTAGE_SOURCE_ALKALINE, "Alkaline"},
+  {VOLTAGE_SOURCE_ZINC_CARBON, "Zinc-carbon"},
+  {VOLTAGE_SOURCE_OTHER, "Other"},
+  {0, ""},
+};
+
 const id_string_t enum_WidgetType[] PROGMEM = {
   {WIDGET_TYPE_TELEMETRY, "Telemetry"},
   {WIDGET_TYPE_MIXSOURCES, "Mix sources"},

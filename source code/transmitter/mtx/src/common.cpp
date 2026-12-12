@@ -159,6 +159,9 @@ gnss_telemetry_data_t GNSSTelemetryData;
 uint32_t gnssTelemetrylastReceivedTime;
 int32_t  gnssDistanceFromHome;
 
+uint8_t  externalVoltageSource = VOLTAGE_SOURCE_LITHIUM_POLYMER;
+uint8_t  externalVoltageCellCount = 3;
+
 int16_t  counterOut[NUM_COUNTERS];
 
 uint32_t timerElapsedTime[NUM_TIMERS];
