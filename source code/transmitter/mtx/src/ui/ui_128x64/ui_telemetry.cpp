@@ -165,7 +165,14 @@ void ui_handler_telemetry()
           contextMenuAddItem(PSTR("GNSS/GPS"), ITEM_GNSS);
         contextMenuDraw();
         
-        if(contextMenuSelectedItemID == ITEM_EXT_VOLTS) changeToScreen(CONTEXT_MENU_SENSOR_TEMPLATES_EXTERNAL_VOLTS);
+        if(contextMenuSelectedItemID == ITEM_EXT_VOLTS) 
+        {
+          loadSensorTemplateExtVolts(thisTelemIdx);
+          Model.Telemetry[thisTelemIdx].alarmCondition = TELEMETRY_ALARM_CONDITION_NONE;
+          Model.Telemetry[thisTelemIdx].alarmThreshold = 0;
+          changeToScreen(SCREEN_CONFIGURE_EXTERNAL_VOLTAGE_TELEMETRY);
+        }
+
         if(contextMenuSelectedItemID == ITEM_RSSI) loadSensorTemplateRSSI(thisTelemIdx);
         if(contextMenuSelectedItemID == ITEM_LINK_QUALITY) loadSensorTemplateLinkQuality(thisTelemIdx);
 
@@ -194,83 +201,139 @@ void ui_handler_telemetry()
       }
       break;
 
-    case CONTEXT_MENU_SENSOR_TEMPLATES_EXTERNAL_VOLTS:
-      {
-        enum {
-          ITEM_EXT_VOLTS_2S,
-          ITEM_EXT_VOLTS_3S,
-          ITEM_EXT_VOLTS_4S,
-          ITEM_EXT_VOLTS_OTHER,
-        };
-        
-        contextMenuInitialise();
-        contextMenuAddItem(PSTR("2S LiPo"), ITEM_EXT_VOLTS_2S);
-        contextMenuAddItem(PSTR("3S LiPo"), ITEM_EXT_VOLTS_3S);
-        contextMenuAddItem(PSTR("4S LiPo"), ITEM_EXT_VOLTS_4S);
-        contextMenuAddItem(PSTR("Other"), ITEM_EXT_VOLTS_OTHER);
-        contextMenuDraw();
-        
-        if(contextMenuSelectedItemID == ITEM_EXT_VOLTS_2S) loadSensorTemplateExtVolts2S(thisTelemIdx);
-        if(contextMenuSelectedItemID == ITEM_EXT_VOLTS_3S) loadSensorTemplateExtVolts3S(thisTelemIdx);
-        if(contextMenuSelectedItemID == ITEM_EXT_VOLTS_4S) loadSensorTemplateExtVolts4S(thisTelemIdx);
-
-        if(contextMenuSelectedItemID == ITEM_EXT_VOLTS_OTHER)
-        {
-          //load and edit the default
-          loadSensorTemplateExtVolts2S(thisTelemIdx);
-          Model.Telemetry[thisTelemIdx].alarmThreshold = 0;
-          Model.Telemetry[thisTelemIdx].alarmCondition = TELEMETRY_ALARM_CONDITION_NONE;
-          changeToScreen(SCREEN_CONFIGURE_EXTERNAL_VOLTAGE_TELEMETRY);
-        }
-
-        if(contextMenuSelectedItemID != 0xff && contextMenuSelectedItemID != ITEM_EXT_VOLTS_OTHER) 
-          changeToScreen(SCREEN_TELEMETRY);
-        
-        if(heldButton == KEY_SELECT) //exit
-          changeToScreen(SCREEN_TELEMETRY);
-      }
-      break;
-
     case SCREEN_CONFIGURE_EXTERNAL_VOLTAGE_TELEMETRY:
       {
         telemetry_params_t *tlm = &Model.Telemetry[thisTelemIdx]; 
 
         drawHeader(PSTR("External voltage"));
 
-        display.setCursor(0, 9);
-        display.print(F("Alerts:"));
-        display.setCursor(66, 9);
-        display.print(findStringInIdStr(enum_TelemetryAlarmCondition, tlm->alarmCondition));
-        
-        display.setCursor(0, 18);
-        display.print(F("Threshold:"));
-        display.setCursor(66, 18);
-        if(tlm->alarmCondition == TELEMETRY_ALARM_CONDITION_NONE)
-          display.print(F("N/A"));
-        else
-          printTelemParam(thisTelemIdx, tlm->alarmThreshold, true);
+        //--- dynamic scrollable list
 
+        enum {
+          ITEM_SOURCE,
+          ITEM_CELLS_IN_SERIES,
+          ITEM_TELEMETRY_ALARM_CONDITION,
+          ITEM_TELEMETRY_ALARM_THRESHOLD,
+
+          ITEM_COUNT
+        };
+
+        uint8_t listItemIDs[ITEM_COUNT]; 
+        uint8_t listItemCount = 0;
+        
+        //add item Ids to the list of IDs
+        for(uint8_t i = 0; i < sizeof(listItemIDs); i++)
+        {
+          if(externalVoltageSource == VOLTAGE_SOURCE_OTHER)
+          {
+            if(i == ITEM_CELLS_IN_SERIES)
+              continue;
+            if(tlm->alarmCondition == TELEMETRY_ALARM_CONDITION_NONE && i == ITEM_TELEMETRY_ALARM_THRESHOLD)
+              continue;
+          }
+          else
+          {
+            if(i == ITEM_TELEMETRY_ALARM_CONDITION || i == ITEM_TELEMETRY_ALARM_THRESHOLD)
+              continue;
+          }
+          listItemIDs[listItemCount++] = i;
+        }
+
+        //handle navigation
+        uint8_t numFocusable = listItemCount + 1; //+1 for 'Finish' button focus
+        changeFocusOnUpDown(numFocusable); 
+        toggleEditModeOnSelectClicked();
+        static uint8_t topItem = 1;
+        if(focusedItem == numFocusable) // 'Finish' button focus
+          topItem = 1;
+        else
+        {
+          if(focusedItem < topItem)
+            topItem = focusedItem;
+          while(focusedItem >= topItem + 5)
+            topItem++;
+        }
+        
+        //fill list and edit items
+        for(uint8_t line = 0; line < 5 && line < ITEM_COUNT; line++)
+        {
+          uint8_t ypos = 9 + line * 9;
+          if(focusedItem == topItem + line && focusedItem != numFocusable)
+            drawCursor(52, ypos);
+
+          if((topItem - 1 + line) >= listItemCount)
+            break;
+
+          uint8_t itemID = listItemIDs[topItem - 1 + line];
+          bool edit = (focusedItem != numFocusable && itemID == listItemIDs[focusedItem - 1] && isEditMode);
+          
+          display.setCursor(0, ypos);
+          switch(itemID)
+          {
+            case ITEM_SOURCE:
+              {
+                display.print(F("Source:"));
+                display.setCursor(60, ypos);
+                display.print(findStringInIdStr(enum_ExternalVoltageSource, externalVoltageSource));
+                if(edit)
+                  externalVoltageSource = incDec(externalVoltageSource, 0, VOLTAGE_SOURCE_COUNT - 1, INCDEC_WRAP, INCDEC_SLOW);
+              }
+              break;
+            
+            case ITEM_CELLS_IN_SERIES:
+              {
+                display.print(F("Cells:"));
+                display.setCursor(60, ypos);
+                display.print(externalVoltageCellCount);
+                display.print(F("S"));
+                if(edit)
+                  externalVoltageCellCount = incDec(externalVoltageCellCount, 1, 12, INCDEC_NOWRAP, INCDEC_SLOW);
+              }
+              break;
+
+            case ITEM_TELEMETRY_ALARM_CONDITION:
+              {
+                display.print(F("Alerts:"));
+                display.setCursor(60, ypos);
+                display.print(findStringInIdStr(enum_TelemetryAlarmCondition, tlm->alarmCondition));
+                if(edit)
+                  tlm->alarmCondition = incDec(tlm->alarmCondition, 0, TELEMETRY_ALARM_CONDITION_COUNT - 1, INCDEC_WRAP, INCDEC_SLOW);
+              }
+              break;
+            
+            case ITEM_TELEMETRY_ALARM_THRESHOLD:
+              {
+                display.print(F("Thrshld:"));
+                display.setCursor(60, ypos);
+                printTelemParam(thisTelemIdx, tlm->alarmThreshold, true);
+                if(edit)
+                  tlm->alarmThreshold = incDec(tlm->alarmThreshold, -30000, 30000, INCDEC_NOWRAP, INCDEC_NORMAL, INCDEC_FAST);
+              }
+              break;
+          }
+        }
+        
+        //scrollbar
+        drawScrollBar(127, 8, listItemCount, topItem, 5, 5 * 9);
+
+        //draw the Finish button
         drawDottedHLine(0, 54, 128, BLACK, WHITE);
         display.setCursor(78, 56);
         display.print(F("[Finish]"));
-        if(focusedItem == 3)
+        if(focusedItem == numFocusable)
           drawCursor(70, 56);
 
-        if(focusedItem < 3)
-          drawCursor(58, focusedItem * 9);
-        
-        changeFocusOnUpDown(3);
-        toggleEditModeOnSelectClicked();
-
-        //edit items
-        if(focusedItem == 1)
-          tlm->alarmCondition = incDec(tlm->alarmCondition, 0, TELEMETRY_ALARM_CONDITION_COUNT - 1, INCDEC_WRAP, INCDEC_SLOW);
-        else if(focusedItem == 2 && tlm->alarmCondition != TELEMETRY_ALARM_CONDITION_NONE)
-          tlm->alarmThreshold = incDec(tlm->alarmThreshold, -30000, 30000, INCDEC_NOWRAP, INCDEC_NORMAL, INCDEC_FAST);
-        
         //exit
-        if(focusedItem == 3 && clickedButton == KEY_SELECT)
+        if(focusedItem == numFocusable && clickedButton == KEY_SELECT)
         {
+          if(externalVoltageSource == VOLTAGE_SOURCE_OTHER)
+          {
+            //nothing to do here, already set
+          }
+          else
+          {
+            loadSensorTemplateExtVolts(thisTelemIdx);
+          }
           changeToScreen(SCREEN_TELEMETRY);
         }
       }
