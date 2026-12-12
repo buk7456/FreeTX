@@ -62,6 +62,7 @@ extern const id_string_t enum_WidgetDisplay[] PROGMEM;
 extern const id_string_t enum_SwitchWarn[] PROGMEM;
 extern const id_string_t enum_ClockEdge[] PROGMEM;
 extern const id_string_t enum_DisplayedUnits[] PROGMEM;
+extern const id_string_t enum_ExternalVoltageSource[] PROGMEM;
 
 //---- Strings for the keys -----
 //Key descriptors should be unique, but can also be shared.
