@@ -195,7 +195,7 @@ void loadSensorTemplateGNSS(uint8_t telemIdx)
 {
   if(telemIdx >= NUM_CUSTOM_TELEMETRY)
     return;
-  strlcpy_P(Model.Telemetry[telemIdx].name, PSTR("GNSS/GPS"), sizeof(Model.Telemetry[0].name));
+  strlcpy_P(Model.Telemetry[telemIdx].name, PSTR("GNSS"), sizeof(Model.Telemetry[0].name));
   Model.Telemetry[telemIdx].type = TELEMETRY_TYPE_GNSS;
 }
 
