@@ -146,8 +146,8 @@ void ui_handler_telemetry()
         
         contextMenuInitialise();
         contextMenuAddItem(PSTR("External voltage"), ITEM_EXT_VOLTS);
-        contextMenuAddItem(PSTR("Link quality"), ITEM_LINK_QUALITY);
         contextMenuAddItem(PSTR("RSSI"), ITEM_RSSI);
+        contextMenuAddItem(PSTR("Link quality"), ITEM_LINK_QUALITY);
         bool isGNSSAlreadyAdded = false;
         for(uint8_t i = 0; i < NUM_CUSTOM_TELEMETRY; i++)
         {
@@ -162,7 +162,7 @@ void ui_handler_telemetry()
           }
         }
         if(!isGNSSAlreadyAdded)
-          contextMenuAddItem(PSTR("GNSS/GPS"), ITEM_GNSS);
+          contextMenuAddItem(PSTR("GNSS"), ITEM_GNSS);
         contextMenuDraw();
         
         if(contextMenuSelectedItemID == ITEM_EXT_VOLTS) 
