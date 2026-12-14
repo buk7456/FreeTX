@@ -154,7 +154,7 @@ void loadSensorTemplateExtVolts(uint8_t telemIdx)
     // type, cell low voltage threshold (fixed point representation with scaling factor 1/100)
     {VOLTAGE_SOURCE_LITHIUM_POLYMER, 355},
     {VOLTAGE_SOURCE_LITHIUM_ION, 355},
-    {VOLTAGE_SOURCE_LITHIUM_IRON_PHOSPHATE, 280},
+    {VOLTAGE_SOURCE_LITHIUM_IRON_PHOSPHATE, 300},
     {VOLTAGE_SOURCE_NICKEL_METAL_HYDRIDE, 100},
     {VOLTAGE_SOURCE_LEAD_ACID, 190},
     {VOLTAGE_SOURCE_ALKALINE, 100},
