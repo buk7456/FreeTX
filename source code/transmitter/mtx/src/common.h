@@ -248,22 +248,6 @@ enum displayed_units_e {
   UNITS_COUNT
 };
 
-enum external_voltage_source_e {
-  VOLTAGE_SOURCE_LITHIUM_POLYMER,
-  VOLTAGE_SOURCE_LITHIUM_ION,
-  VOLTAGE_SOURCE_LITHIUM_IRON_PHOSPHATE,
-  VOLTAGE_SOURCE_NICKEL_METAL_HYDRIDE,
-  VOLTAGE_SOURCE_LEAD_ACID,
-  VOLTAGE_SOURCE_ALKALINE,
-  VOLTAGE_SOURCE_ZINC_CARBON,
-  VOLTAGE_SOURCE_OTHER,
-
-  VOLTAGE_SOURCE_COUNT
-};
-
-extern uint8_t externalVoltageSource;
-extern uint8_t externalVoltageCellCount;
-
 //--- General telemetry
 
 #define NUM_CUSTOM_TELEMETRY  8
@@ -448,6 +432,14 @@ typedef struct {
   //--- screenshots
   uint16_t screenshotSeqNo;
 
+  //--- voltage telemetry template
+  // These are included here only for convenience (to persist across reboots).
+  // They re not worth exporting to the SD card, as they are simply defaults.
+  uint8_t externalVoltageSource;
+  uint8_t externalVoltageCellCount;
+  uint8_t externalVoltageAlarmCondition;
+  int16_t externalVoltageLowThreshold;
+
 } sys_params_t;
 
 extern sys_params_t Sys;
@@ -515,6 +507,20 @@ enum default_gnss_units_e {
 
   GNSS_DEFAULT_UNITS_COUNT
 };
+
+enum external_voltage_source_e {
+  VOLTAGE_SOURCE_OTHER,
+  VOLTAGE_SOURCE_LITHIUM_POLYMER,
+  VOLTAGE_SOURCE_LITHIUM_ION,
+  VOLTAGE_SOURCE_LITHIUM_IRON_PHOSPHATE,
+  VOLTAGE_SOURCE_NICKEL_METAL_HYDRIDE,
+  VOLTAGE_SOURCE_LEAD_ACID,
+  VOLTAGE_SOURCE_ALKALINE,
+  VOLTAGE_SOURCE_ZINC_CARBON,
+
+  VOLTAGE_SOURCE_COUNT
+};
+
 
 #define FIXED_LOOP_TIME_MIN 20
 #define FIXED_LOOP_TIME_MAX 40
