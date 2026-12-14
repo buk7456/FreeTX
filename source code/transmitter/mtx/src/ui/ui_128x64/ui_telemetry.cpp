@@ -236,6 +236,7 @@ void ui_handler_telemetry()
         }
 
         //handle navigation
+        uint8_t numVisible = (Sys.externalVoltageSource == VOLTAGE_SOURCE_OTHER) ? 5 : 3;
         uint8_t numFocusable = listItemCount + 1; //+1 for 'Finish' button focus
         changeFocusOnUpDown(numFocusable); 
         toggleEditModeOnSelectClicked();
@@ -246,12 +247,12 @@ void ui_handler_telemetry()
         {
           if(focusedItem < topItem)
             topItem = focusedItem;
-          while(focusedItem >= topItem + 5)
+          while(focusedItem >= topItem + numVisible)
             topItem++;
         }
         
         //fill list and edit items
-        for(uint8_t line = 0; line < 5 && line < ITEM_COUNT; line++)
+        for(uint8_t line = 0; line < numVisible && line < ITEM_COUNT; line++)
         {
           uint8_t ypos = 9 + line * 9;
           if(focusedItem == topItem + line && focusedItem != numFocusable)
@@ -308,9 +309,25 @@ void ui_handler_telemetry()
               break;
           }
         }
-        
+
         //scrollbar
-        drawScrollBar(127, 8, listItemCount, topItem, 5, 5 * 9);
+        drawScrollBar(127, 8, listItemCount, topItem, numVisible, 5 * 9);
+
+        //show details
+        if(Sys.externalVoltageSource != VOLTAGE_SOURCE_OTHER)
+        {
+          display.setCursor(0, 36);
+          display.print(F("("));
+          printFixedPointVal(getCellNominalVoltage(Sys.externalVoltageSource) * Sys.externalVoltageCellCount, 2);
+          display.setCursor(display.getCursorX() + 3, display.getCursorY());
+          display.print(F("V nominal)"));
+          
+          display.setCursor(0, 45);
+          display.print(F("("));
+          printFixedPointVal(getCellLowVoltageThreshold(Sys.externalVoltageSource) * Sys.externalVoltageCellCount, 2);
+          display.setCursor(display.getCursorX() + 3, display.getCursorY());
+          display.print(F("V low)"));
+        }
 
         //draw the Finish button
         drawDottedHLine(0, 54, 128, BLACK, WHITE);
