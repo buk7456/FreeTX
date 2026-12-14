@@ -143,43 +143,6 @@ void loadTelemetryParams(
   Model.Telemetry[idx].recordMinimum  = recordMinimum; 
 }
 
-void loadSensorTemplateExtVolts(uint8_t telemIdx)
-{
-  typedef struct {
-    uint8_t id;
-    int16_t val;
-  } id_val_t;
-  
-  static const id_val_t table[] PROGMEM = {
-    // type, cell low voltage threshold (fixed point representation with scaling factor 1/100)
-    {VOLTAGE_SOURCE_LITHIUM_POLYMER, 355},
-    {VOLTAGE_SOURCE_LITHIUM_ION, 355},
-    {VOLTAGE_SOURCE_LITHIUM_IRON_PHOSPHATE, 300},
-    {VOLTAGE_SOURCE_NICKEL_METAL_HYDRIDE, 100},
-    {VOLTAGE_SOURCE_LEAD_ACID, 190},
-    {VOLTAGE_SOURCE_ALKALINE, 100},
-    {VOLTAGE_SOURCE_ZINC_CARBON, 100},
-  };
-  
-  uint8_t alarmCondition = Sys.externalVoltageAlarmCondition;
-  int16_t lowVoltageThreshold = Sys.externalVoltageLowThreshold;
-  if(Sys.externalVoltageSource != VOLTAGE_SOURCE_OTHER)
-  {
-    for(uint8_t i = 0; i < (sizeof(table) / sizeof(table[0])); i++)
-    {
-      if(pgm_read_byte(&table[i].id) == Sys.externalVoltageSource)
-      {
-        alarmCondition = TELEMETRY_ALARM_CONDITION_LESS_THAN;
-        lowVoltageThreshold = (int16_t)pgm_read_word(&table[i].val) * Sys.externalVoltageCellCount;
-        break;
-      }
-    }
-  }
-
-  loadTelemetryParams(telemIdx, PSTR("ExtVolts"), PSTR("V"), SENSOR_ID_EXT_VOLTAGE, 100, -2, 0,
-                      alarmCondition, lowVoltageThreshold, true, true, true);
-}
-
 void loadSensorTemplateRSSI(uint8_t telemIdx)
 {
   loadTelemetryParams(telemIdx, PSTR("RSSI"), PSTR("dBm"), SENSOR_ID_RSSI, 100, 0, 0,
@@ -300,4 +263,63 @@ void loadSensorTemplateGNSSAGLAltitude(uint8_t telemIdx)
                          TELEMETRY_ALARM_CONDITION_NONE, 0, true, true, true);
       break;
   }
+}
+
+typedef struct {
+    uint8_t id;
+    int16_t nominalVal;
+    int16_t lowVal;
+} id_val_t;
+  
+static const id_val_t table[] PROGMEM = {
+    // Type, cell nominal voltage, cell low voltage threshold.
+    // Values are fixed point representation with scaling factor 1/100.
+    {VOLTAGE_SOURCE_LITHIUM_POLYMER, 370, 355},
+    {VOLTAGE_SOURCE_LITHIUM_ION, 370, 355},
+    {VOLTAGE_SOURCE_LITHIUM_IRON_PHOSPHATE, 320, 300},
+    {VOLTAGE_SOURCE_NICKEL_METAL_HYDRIDE, 120, 100},
+    {VOLTAGE_SOURCE_LEAD_ACID, 210, 190},
+    {VOLTAGE_SOURCE_ALKALINE, 150, 100},
+    {VOLTAGE_SOURCE_ZINC_CARBON, 150, 100},
+};
+
+int16_t getCellNominalVoltage(uint8_t id)
+{
+  int16_t val = 0;
+  for(uint8_t i = 0; i < (sizeof(table) / sizeof(table[0])); i++)
+  {
+    if(pgm_read_byte(&table[i].id) == id)
+    {
+      val = (int16_t)pgm_read_word(&table[i].nominalVal);
+      break;
+    }
+  }
+  return val;
+}
+
+int16_t getCellLowVoltageThreshold(uint8_t id)
+{
+  int16_t val = 0;
+  for(uint8_t i = 0; i < (sizeof(table) / sizeof(table[0])); i++)
+  {
+    if(pgm_read_byte(&table[i].id) == id)
+    {
+      val = (int16_t)pgm_read_word(&table[i].lowVal);
+      break;
+    }
+  }
+  return val;
+}
+
+void loadSensorTemplateExtVolts(uint8_t telemIdx)
+{
+  uint8_t alarmCondition = Sys.externalVoltageAlarmCondition;
+  int16_t lowVoltageThreshold = Sys.externalVoltageLowThreshold;
+  if(Sys.externalVoltageSource != VOLTAGE_SOURCE_OTHER)
+  {
+    alarmCondition = TELEMETRY_ALARM_CONDITION_LESS_THAN;
+    lowVoltageThreshold = getCellLowVoltageThreshold(Sys.externalVoltageSource) * Sys.externalVoltageCellCount;
+  }
+  loadTelemetryParams(telemIdx, PSTR("ExtVolts"), PSTR("V"), SENSOR_ID_EXT_VOLTAGE, 100, -2, 0,
+                      alarmCondition, lowVoltageThreshold, true, true, true);
 }
