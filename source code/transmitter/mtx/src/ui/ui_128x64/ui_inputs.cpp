@@ -369,7 +369,13 @@ void ui_handler_inputs()
         
           //--- draw graph
           //draw stick input marker
-          static int8_t lastVal = mixSources[Model.thrSrcRaw]/5;
+          static int8_t lastVal;
+          static bool initialised = false;
+          if(!initialised)
+          {
+            initialised = true;
+            lastVal = mixSources[Model.thrSrcRaw] / 5;
+          }
           bool moved = false;
           int16_t difference = mixSources[Model.thrSrcRaw]/5 - lastVal;
           if(difference >= 5 || difference <= -5)
