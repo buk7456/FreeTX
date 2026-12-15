@@ -159,9 +159,6 @@ gnss_telemetry_data_t GNSSTelemetryData;
 uint32_t gnssTelemetrylastReceivedTime;
 int32_t  gnssDistanceFromHome;
 
-uint8_t  externalVoltageSource = VOLTAGE_SOURCE_LITHIUM_POLYMER;
-uint8_t  externalVoltageCellCount = 3;
-
 int16_t  counterOut[NUM_COUNTERS];
 
 uint32_t timerElapsedTime[NUM_TIMERS];
@@ -276,6 +273,11 @@ void resetSystemParams()
   Sys.disableInterlacing = false;
 
   Sys.screenshotSeqNo = 0;
+
+  Sys.externalVoltageSource = VOLTAGE_SOURCE_OTHER;
+  Sys.externalVoltageCellCount = 3;
+  Sys.externalVoltageAlarmCondition = TELEMETRY_ALARM_CONDITION_NONE;
+  Sys.externalVoltageLowThreshold = 0;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -1035,6 +1037,9 @@ bool verifySystemData()
 
   if(Sys.fixedLoopTime < FIXED_LOOP_TIME_MIN || Sys.fixedLoopTime > FIXED_LOOP_TIME_MAX)
     Sys.fixedLoopTime = FIXED_LOOP_TIME_DEFAULT;
+
+  if(Sys.externalVoltageSource >= VOLTAGE_SOURCE_COUNT)
+    isSane = false;
   
   return isSane;
 }

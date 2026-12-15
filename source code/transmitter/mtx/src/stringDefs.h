@@ -36,6 +36,7 @@ extern const id_string_t enum_StickAxisName[] PROGMEM;
 extern const id_string_t enum_KnobType[] PROGMEM;
 extern const id_string_t enum_OutputChConfig[] PROGMEM;
 extern const id_string_t enum_DefaultGNSSUnits[] PROGMEM;
+extern const id_string_t enum_ExternalVoltageSource[] PROGMEM;
 
 //model related
 extern const id_string_t enum_ModelType[] PROGMEM;
@@ -62,7 +63,6 @@ extern const id_string_t enum_WidgetDisplay[] PROGMEM;
 extern const id_string_t enum_SwitchWarn[] PROGMEM;
 extern const id_string_t enum_ClockEdge[] PROGMEM;
 extern const id_string_t enum_DisplayedUnits[] PROGMEM;
-extern const id_string_t enum_ExternalVoltageSource[] PROGMEM;
 
 //---- Strings for the keys -----
 //Key descriptors should be unique, but can also be shared.

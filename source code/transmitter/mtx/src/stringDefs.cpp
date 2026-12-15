@@ -7,6 +7,7 @@ bool idNotFoundInIdStr = false;
 
 //---- Strings for the enumerations ----
 //Arrays of structs in PROGMEM
+//Max 20 characters
 
 //System related
 
@@ -99,6 +100,18 @@ const id_string_t enum_DefaultGNSSUnits[] PROGMEM = {
   {GNSS_DEFAULT_UNITS_IMPERIAL, "Imperial"},
   {GNSS_DEFAULT_UNITS_CUSTOM, "Custom"},
   {0, ""}
+};
+
+const id_string_t enum_ExternalVoltageSource[] PROGMEM = {
+  {VOLTAGE_SOURCE_LITHIUM_POLYMER, "LiPo"},
+  {VOLTAGE_SOURCE_LITHIUM_ION, "Li-ion"},
+  {VOLTAGE_SOURCE_LITHIUM_IRON_PHOSPHATE, "LiFePO4"},
+  {VOLTAGE_SOURCE_NICKEL_METAL_HYDRIDE, "NiMH"},
+  {VOLTAGE_SOURCE_LEAD_ACID, "Lead-acid"},
+  {VOLTAGE_SOURCE_ALKALINE, "Alkaline"},
+  {VOLTAGE_SOURCE_ZINC_CARBON, "Zinc-carbon"},
+  {VOLTAGE_SOURCE_OTHER, "Other"},
+  {0, ""},
 };
 
 //=== Model related ===
@@ -267,18 +280,6 @@ const id_string_t enum_DisplayedUnits[] PROGMEM = {
   {UNITS_MILES_PER_HOUR, "mph"},
   {UNITS_KNOTS, "knots"},
   {0, ""}
-};
-
-const id_string_t enum_ExternalVoltageSource[] PROGMEM = {
-  {VOLTAGE_SOURCE_LITHIUM_POLYMER, "LiPo"},
-  {VOLTAGE_SOURCE_LITHIUM_ION, "Li-ion"},
-  {VOLTAGE_SOURCE_LITHIUM_IRON_PHOSPHATE, "LiFePO4"},
-  {VOLTAGE_SOURCE_NICKEL_METAL_HYDRIDE, "NiMH"},
-  {VOLTAGE_SOURCE_LEAD_ACID, "Lead-acid"},
-  {VOLTAGE_SOURCE_ALKALINE, "Alkaline"},
-  {VOLTAGE_SOURCE_ZINC_CARBON, "Zinc-carbon"},
-  {VOLTAGE_SOURCE_OTHER, "Other"},
-  {0, ""},
 };
 
 const id_string_t enum_WidgetType[] PROGMEM = {

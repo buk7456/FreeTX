@@ -167,12 +167,10 @@ void ui_handler_telemetry()
         
         if(contextMenuSelectedItemID == ITEM_EXT_VOLTS) 
         {
-          loadSensorTemplateExtVolts(thisTelemIdx);
-          Model.Telemetry[thisTelemIdx].alarmCondition = TELEMETRY_ALARM_CONDITION_NONE;
-          Model.Telemetry[thisTelemIdx].alarmThreshold = 0;
+          loadSensorTemplateExtVolts(thisTelemIdx); // preload the template
+          Model.Telemetry[thisTelemIdx].alarmCondition = TELEMETRY_ALARM_CONDITION_NONE; // prevent nuisance beeps during configuration
           changeToScreen(SCREEN_CONFIGURE_EXTERNAL_VOLTAGE_TELEMETRY);
         }
-
         if(contextMenuSelectedItemID == ITEM_RSSI) loadSensorTemplateRSSI(thisTelemIdx);
         if(contextMenuSelectedItemID == ITEM_LINK_QUALITY) loadSensorTemplateLinkQuality(thisTelemIdx);
 
@@ -203,8 +201,6 @@ void ui_handler_telemetry()
 
     case SCREEN_CONFIGURE_EXTERNAL_VOLTAGE_TELEMETRY:
       {
-        telemetry_params_t *tlm = &Model.Telemetry[thisTelemIdx]; 
-
         drawHeader(PSTR("External voltage"));
 
         //--- dynamic scrollable list
@@ -224,11 +220,11 @@ void ui_handler_telemetry()
         //add item Ids to the list of IDs
         for(uint8_t i = 0; i < sizeof(listItemIDs); i++)
         {
-          if(externalVoltageSource == VOLTAGE_SOURCE_OTHER)
+          if(Sys.externalVoltageSource == VOLTAGE_SOURCE_OTHER)
           {
             if(i == ITEM_CELLS_IN_SERIES)
               continue;
-            if(tlm->alarmCondition == TELEMETRY_ALARM_CONDITION_NONE && i == ITEM_TELEMETRY_ALARM_THRESHOLD)
+            if(Sys.externalVoltageAlarmCondition == TELEMETRY_ALARM_CONDITION_NONE && i == ITEM_TELEMETRY_ALARM_THRESHOLD)
               continue;
           }
           else
@@ -240,6 +236,7 @@ void ui_handler_telemetry()
         }
 
         //handle navigation
+        uint8_t numVisible = (Sys.externalVoltageSource == VOLTAGE_SOURCE_OTHER) ? 5 : 3;
         uint8_t numFocusable = listItemCount + 1; //+1 for 'Finish' button focus
         changeFocusOnUpDown(numFocusable); 
         toggleEditModeOnSelectClicked();
@@ -250,12 +247,12 @@ void ui_handler_telemetry()
         {
           if(focusedItem < topItem)
             topItem = focusedItem;
-          while(focusedItem >= topItem + 5)
+          while(focusedItem >= topItem + numVisible)
             topItem++;
         }
         
         //fill list and edit items
-        for(uint8_t line = 0; line < 5 && line < ITEM_COUNT; line++)
+        for(uint8_t line = 0; line < numVisible && line < ITEM_COUNT; line++)
         {
           uint8_t ypos = 9 + line * 9;
           if(focusedItem == topItem + line && focusedItem != numFocusable)
@@ -274,9 +271,9 @@ void ui_handler_telemetry()
               {
                 display.print(F("Source:"));
                 display.setCursor(60, ypos);
-                display.print(findStringInIdStr(enum_ExternalVoltageSource, externalVoltageSource));
+                display.print(findStringInIdStr(enum_ExternalVoltageSource, Sys.externalVoltageSource));
                 if(edit)
-                  externalVoltageSource = incDec(externalVoltageSource, 0, VOLTAGE_SOURCE_COUNT - 1, INCDEC_WRAP, INCDEC_SLOW);
+                  Sys.externalVoltageSource = incDec(Sys.externalVoltageSource, 0, VOLTAGE_SOURCE_COUNT - 1, INCDEC_WRAP, INCDEC_SLOW);
               }
               break;
             
@@ -284,10 +281,10 @@ void ui_handler_telemetry()
               {
                 display.print(F("Cells:"));
                 display.setCursor(60, ypos);
-                display.print(externalVoltageCellCount);
+                display.print(Sys.externalVoltageCellCount);
                 display.print(F("S"));
                 if(edit)
-                  externalVoltageCellCount = incDec(externalVoltageCellCount, 1, 12, INCDEC_NOWRAP, INCDEC_SLOW);
+                  Sys.externalVoltageCellCount = incDec(Sys.externalVoltageCellCount, 1, 12, INCDEC_NOWRAP, INCDEC_SLOW);
               }
               break;
 
@@ -295,9 +292,9 @@ void ui_handler_telemetry()
               {
                 display.print(F("Alerts:"));
                 display.setCursor(60, ypos);
-                display.print(findStringInIdStr(enum_TelemetryAlarmCondition, tlm->alarmCondition));
+                display.print(findStringInIdStr(enum_TelemetryAlarmCondition, Sys.externalVoltageAlarmCondition));
                 if(edit)
-                  tlm->alarmCondition = incDec(tlm->alarmCondition, 0, TELEMETRY_ALARM_CONDITION_COUNT - 1, INCDEC_WRAP, INCDEC_SLOW);
+                  Sys.externalVoltageAlarmCondition = incDec(Sys.externalVoltageAlarmCondition, 0, TELEMETRY_ALARM_CONDITION_COUNT - 1, INCDEC_WRAP, INCDEC_SLOW);
               }
               break;
             
@@ -305,16 +302,32 @@ void ui_handler_telemetry()
               {
                 display.print(F("Thrshld:"));
                 display.setCursor(60, ypos);
-                printTelemParam(thisTelemIdx, tlm->alarmThreshold, true);
+                printTelemParam(thisTelemIdx, Sys.externalVoltageLowThreshold, true);
                 if(edit)
-                  tlm->alarmThreshold = incDec(tlm->alarmThreshold, -30000, 30000, INCDEC_NOWRAP, INCDEC_NORMAL, INCDEC_FAST);
+                  Sys.externalVoltageLowThreshold = incDec(Sys.externalVoltageLowThreshold, -30000, 30000, INCDEC_NOWRAP, INCDEC_NORMAL, INCDEC_FAST);
               }
               break;
           }
         }
-        
+
         //scrollbar
-        drawScrollBar(127, 8, listItemCount, topItem, 5, 5 * 9);
+        drawScrollBar(127, 8, listItemCount, topItem, numVisible, 5 * 9);
+
+        //show details
+        if(Sys.externalVoltageSource != VOLTAGE_SOURCE_OTHER)
+        {
+          display.setCursor(0, 36);
+          display.print(F("("));
+          printFixedPointVal(getCellNominalVoltage(Sys.externalVoltageSource) * Sys.externalVoltageCellCount, 2);
+          display.setCursor(display.getCursorX() + 3, display.getCursorY());
+          display.print(F("V nominal)"));
+          
+          display.setCursor(0, 45);
+          display.print(F("("));
+          printFixedPointVal(getCellLowVoltageThreshold(Sys.externalVoltageSource) * Sys.externalVoltageCellCount, 2);
+          display.setCursor(display.getCursorX() + 3, display.getCursorY());
+          display.print(F("V low)"));
+        }
 
         //draw the Finish button
         drawDottedHLine(0, 54, 128, BLACK, WHITE);
@@ -326,14 +339,7 @@ void ui_handler_telemetry()
         //exit
         if(focusedItem == numFocusable && clickedButton == KEY_SELECT)
         {
-          if(externalVoltageSource == VOLTAGE_SOURCE_OTHER)
-          {
-            //nothing to do here, already set
-          }
-          else
-          {
-            loadSensorTemplateExtVolts(thisTelemIdx);
-          }
+          loadSensorTemplateExtVolts(thisTelemIdx);
           changeToScreen(SCREEN_TELEMETRY);
         }
       }

@@ -17,4 +17,7 @@ void loadSensorTemplateGNSSMSLAltitude(uint8_t telemIdx);
 
 uint8_t getChannelIdx(char c);
 
+int16_t getCellNominalVoltage(uint8_t id);
+int16_t getCellLowVoltageThreshold(uint8_t id);
+
 #endif

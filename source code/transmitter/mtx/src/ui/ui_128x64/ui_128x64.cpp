@@ -305,6 +305,8 @@ void handleBatteryWarningUI()
 {
   if(!batteryGaugeCalibrated)
     return;
+  
+  static uint32_t batteryWarningMillis;
 
   //Re-initialise the battery reading to prevent false alarms at initial setup.
   static bool initialised = false;
@@ -314,9 +316,9 @@ void handleBatteryWarningUI()
     batteryVoltsNow = Sys.batteryVoltsMax; 
     for(uint8_t i = 0; i < 100; i++)
       checkBattery();
+    batteryWarningMillis = millis();
   }
   
-  static uint32_t batteryWarningMillis = millis();
   static bool batteryWarningDismissed = false;
   
   if(batteryState == BATTERY_LOW)

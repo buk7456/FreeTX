@@ -58,7 +58,7 @@
 #endif
 
 //--- External voltage
-const int16_t externalVfactor = 1041;  //calibration factor
+const int16_t externalVfactor = 1101;  //calibration factor
 
 //--- Radio frequency, select only one
 #define ISM_433_MHZ
