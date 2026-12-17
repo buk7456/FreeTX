@@ -6,12 +6,25 @@ programmed virtual switches. They produce an on/off output.
 <img src="images/screenshots/logical_switches.png"/>
 </p>
 
+- **Function:** The operation or condition to be applied.  
 The available functions can be categorized into the following types.
-- Comparators (Greater than, Less than, Equal, Greater than or equal, Less than or equal)
-- Combinational (AND, OR, XOR)
-- Latches (SR latch)
-- Flip-flops (Toggle)
-- Generators (Pulse)
+    - Comparators (Greater than, Less than, Equal, Greater than or equal, Less than or equal)
+    - Combinational (AND, OR, XOR)
+    - Latches (SR latch)
+    - Flip-flops (Toggle)
+    - Generators (Pulse)
+- **Value1, Value2:** Value1 is compared against Value2. These parameters may not be applicable, depending on the selected function.
+- **Delay:** The time to wait before the logical switch is activated. This parameter may not be applicable to some functions.
+- **Duration:** How long the logical switch remains active. This parameter may not be applicable to some functions.
+- **Set, Reset:** Applicable to the Latch function. These specify the control switches that set or reset the latch respectively.
+- **Direction:** Applicable to the |delta|>x function. Specifies the direction of change of Value1. It can be set to Positive, Negative, or Both.
+- **Clock, Edge, Clear:** Applicable to the Toggle function. 
+    - Clock: The control switch used to clock the flip-flop.  
+    - Edge: Rising, Falling, or Dual edge triggering. Applies to the clock signal.
+    - Clear: The control switch that clears the flip-flop.
+- **Width, Period:** Applicable to the Pulse function.
+    - Width: The high time of the generated pulse.
+    - Period: The cycle time of the generated pulse.
 
 ## Usage examples
 
