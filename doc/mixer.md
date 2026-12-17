@@ -77,7 +77,7 @@ When editing mixes, it is recommended to disable RF output or remove propellers 
 
 1. [Basic 4 channel](#section_id_basic_4_channel)  
 2. [Elevon](#section_id_elevon)  
-3. [Vtail](#section_id_vtail)  
+3. [V-tail](#section_id_vtail)  
 4. [Aileron differential](#section_id_aileron_differential)  
 5. [Tailerons](#section_id_tailerons)  
 6. [Flaperons](#section_id_flaperons)  
@@ -129,7 +129,7 @@ Left servo in Ch1, right servo in Ch2
 ```
 
 <a id="section_id_vtail"></a>
-### Example 3: Vtail
+### Example 3: V-tail
 Left servo in Ch2, right servo in Ch4
 ```txt
 1. Ch2  Add  Rud (Weight 50)
