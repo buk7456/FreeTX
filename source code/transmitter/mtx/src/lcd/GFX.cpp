@@ -111,6 +111,8 @@ void GFX::drawVLine(uint8_t x, uint8_t y, uint8_t h, uint8_t color)
 
 void GFX::drawRect(uint8_t x, uint8_t y, uint8_t w, uint8_t h, uint8_t color)
 {
+  if(w == 0 || h == 0)
+    return;
   drawHLine(x, y, w, color);
   drawHLine(x, y+h-1, w, color);
   drawVLine(x, y, h, color);
@@ -119,6 +121,8 @@ void GFX::drawRect(uint8_t x, uint8_t y, uint8_t w, uint8_t h, uint8_t color)
 
 void GFX::fillRect(uint8_t x, uint8_t y, uint8_t w, uint8_t h, uint8_t color)
 {
+  if(w == 0 || h == 0)
+    return;
   //Here we choose the faster method
   if(w > 4*h)
   {
@@ -134,6 +138,9 @@ void GFX::fillRect(uint8_t x, uint8_t y, uint8_t w, uint8_t h, uint8_t color)
 
 void GFX::drawRoundRect(uint8_t x, uint8_t y, uint8_t w, uint8_t h, uint8_t r, uint8_t color) 
 {
+  if(w == 0 || h == 0)
+    return;
+  
   if((2*r) >= w || (2*r) >= h)
     return;
 
@@ -150,6 +157,9 @@ void GFX::drawRoundRect(uint8_t x, uint8_t y, uint8_t w, uint8_t h, uint8_t r, u
 
 void GFX::fillRoundRect(uint8_t x, uint8_t y, uint8_t w, uint8_t h, uint8_t r, uint8_t color) 
 {
+  if(w == 0 || h == 0)
+    return;
+  
   if((2*r) >= w || (2*r) >= h)
     return;
   
@@ -161,6 +171,9 @@ void GFX::fillRoundRect(uint8_t x, uint8_t y, uint8_t w, uint8_t h, uint8_t r, u
 
 void GFX::drawCircle(uint8_t x0, uint8_t y0, uint8_t r, uint8_t color) 
 {
+  if(r == 0)
+    return;
+  
   int8_t f = 1 - r;
   int8_t ddF_x = 1;
   int8_t ddF_y = -2 * r;
@@ -197,6 +210,8 @@ void GFX::drawCircle(uint8_t x0, uint8_t y0, uint8_t r, uint8_t color)
 
 void GFX::fillCircle(uint8_t x0, uint8_t y0, uint8_t r, uint8_t color)
 {
+  if(r == 0)
+    return;
   drawVLine(x0, y0-r, 2*r+1, color);
   fillCircleHelper(x0, y0, r, 3, 0, color);
 }
@@ -280,6 +295,9 @@ void GFX::fillCircleHelper(uint8_t x0, uint8_t y0, uint8_t r, uint8_t cornername
 // using the specified foreground color (unset bits are transparent).
 void GFX::drawBitmap(uint8_t x, uint8_t y, const uint8_t bitmap[], uint8_t w, uint8_t h, uint8_t color)
 {
+  if(w == 0 || h == 0)
+    return;
+  
   uint8_t byteWidth = (w + 7) / 8; // Bitmap scanline pad = whole byte
   uint8_t byte = 0;
 
@@ -301,6 +319,9 @@ void GFX::drawBitmap(uint8_t x, uint8_t y, const uint8_t bitmap[], uint8_t w, ui
 // using the specified foreground (for set bits) and background (unset bits) colors
 void GFX::drawBitmap(uint8_t x, uint8_t y, const uint8_t bitmap[], uint8_t w, uint8_t h, uint8_t color, uint8_t bg)
 {
+  if(w == 0 || h == 0)
+    return;
+  
   uint8_t byteWidth = (w + 7) / 8; // Bitmap scanline pad = whole byte
   uint8_t byte = 0;
 

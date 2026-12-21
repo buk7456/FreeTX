@@ -1476,6 +1476,7 @@ void ui_handler_system_settings()
           ITEM_ADJUST_LONG_PRESS_DELAY,
           ITEM_ADJUST_KEY_REPEAT_INTERVAL,
           ITEM_ADJUST_FIXED_LOOP_TIME,
+          ITEM_GRAPHICS_TEST,
           ITEM_DUMP_INTERNAL_EEPROM,
           ITEM_DUMP_EXTERNAL_EEPROM,
           ITEM_BACKUP_SYSTEM_SETTINGS,
@@ -1607,6 +1608,14 @@ void ui_handler_system_settings()
                 display.print(F("[Fixed loop time]")); 
                 if(isFocused && clickedButton == KEY_SELECT)
                   changeToScreen(DIALOG_ADJUST_FIXED_LOOP_TIME);
+              }
+              break;
+              
+            case ITEM_GRAPHICS_TEST:
+              {
+                display.print(F("[Graphics test]")); 
+                if(isFocused && clickedButton == KEY_SELECT)
+                  changeToScreen(SCREEN_GRAPHICS_TEST);
               }
               break;
               
@@ -2194,6 +2203,319 @@ void ui_handler_system_settings()
           changeToScreen(SCREEN_DEBUG);
         }
       } 
+      break;
+      
+    case SCREEN_GRAPHICS_TEST:
+      {
+        display.setInterlace(false);
+
+        enum {
+          TEST_TEXT,
+          TEST_PIXEL,
+          TEST_H_LINE,
+          TEST_V_LINE,
+          TEST_LINE,
+          TEST_RECTANGLE,
+          TEST_FILLED_RECTANGLE,
+          TEST_ROUND_RECTANGLE,
+          TEST_FILLED_ROUND_RECTANGLE,
+          TEST_CIRCLE,
+          TEST_FILLED_CIRCLE,
+          TEST_BITMAP,
+
+          TEST_COUNT
+        };
+
+        static char const itemStr[TEST_COUNT][15] PROGMEM = {
+          "Text",
+          "Pixel",
+          "HLine",
+          "VLine",
+          "Line",
+          "Rect",
+          "FillRect",
+          "RoundRect",
+          "FillRoundRect",
+          "Circle",
+          "FillCircle",
+          "Bitmap",
+        };
+
+        //Dynamically allocated memory
+        
+        static struct TestData {
+          uint8_t testId;
+          uint8_t x0;
+          uint8_t y0;
+          uint8_t x1;
+          uint8_t y1;
+          uint8_t w;
+          uint8_t h;
+          uint8_t r;
+        } *td = NULL;
+
+        //Allocate memory if it hasn't been allocated yet
+        
+        if(td == NULL)
+        {
+          td = (struct TestData *)malloc(sizeof(struct TestData));
+          if(td == NULL) //allocation failed
+          {
+            showMessage(PSTR("Failed to allocate\nmemory"));
+            delay(2000);
+            //force exit
+            changeToScreen(SCREEN_DEBUG);
+            break;
+          }
+          else
+          {
+            memset(td, 0, sizeof(*td));
+            td->x1 = 15;
+            td->y1 = 15;
+            td->w = 16;
+            td->h = 16;
+            td->r = 4;
+          }
+        }
+
+        //Run the tests
+        
+        bool hasX1 = false;
+        bool hasY1 = false;
+        bool hasWidth = false;
+        bool hasHeight = false;
+        bool hasRadius = false;
+
+        switch(td->testId)
+        {
+          case TEST_TEXT:
+            display.setCursor(td->x0, td->y0);
+            display.print(F("Lorem ipsum dolor sit amet"));
+            break;
+            
+          case TEST_PIXEL:
+            display.drawPixel(td->x0, td->y0, BLACK);
+            break;
+          
+          case TEST_LINE:
+            display.drawLine(td->x0, td->y0, td->x1, td->y1, BLACK);
+            hasX1 = true;
+            hasY1 = true;
+            break;
+
+          case TEST_V_LINE:
+            display.drawVLine(td->x0, td->y0, td->h, BLACK);
+            hasHeight = true;
+            break;
+          
+          case TEST_H_LINE:
+            display.drawHLine(td->x0, td->y0, td->w, BLACK);
+            hasWidth = true;
+            break;
+          
+          case TEST_RECTANGLE:
+            display.drawRect(td->x0, td->y0, td->w, td->h, BLACK);
+            hasWidth = true;
+            hasHeight = true;
+            break;
+
+          case TEST_FILLED_RECTANGLE:
+            display.fillRect(td->x0, td->y0, td->w, td->h, BLACK);
+            hasWidth = true;
+            hasHeight = true;
+            break;
+          
+          case TEST_ROUND_RECTANGLE:
+            display.drawRoundRect(td->x0, td->y0, td->w, td->h, td->r,BLACK);
+            hasWidth = true;
+            hasHeight = true;
+            hasRadius = true;
+            break;
+
+          case TEST_FILLED_ROUND_RECTANGLE:
+            display.fillRoundRect(td->x0, td->y0, td->w, td->h, td->r,BLACK);
+            hasWidth = true;
+            hasHeight = true;
+            hasRadius = true;
+            break;
+          
+          case TEST_CIRCLE:
+            display.drawCircle(td->x0, td->y0, td->r,BLACK);
+            hasRadius = true;
+            break;
+
+          case TEST_FILLED_CIRCLE:
+            display.fillCircle(td->x0, td->y0, td->r,BLACK);
+            hasRadius = true;
+            break;
+          
+          case TEST_BITMAP:
+            display.drawBitmap(td->x0, td->y0, bird_wing_mid, 17, 12, BLACK);
+            break;
+        }
+
+        //Display and Edit items
+        
+        enum {
+          ITEM_TEST_ID,
+          ITEM_X0,
+          ITEM_Y0,
+          ITEM_X1,
+          ITEM_Y1,
+          ITEM_WIDTH,
+          ITEM_HEIGHT,
+          ITEM_RADIUS,
+          
+          ITEM_COUNT
+        };
+        
+        uint8_t listItemIDs[ITEM_COUNT]; 
+        uint8_t listItemCount = 0;
+        
+        //add item Ids to the list of Ids
+        for(uint8_t i = 0; i < sizeof(listItemIDs); i++)
+        {
+          if(i == ITEM_X1 && !hasX1)
+            continue;
+          if(i == ITEM_Y1 && !hasY1)
+            continue;
+          if(i == ITEM_WIDTH && !hasWidth)
+            continue;
+          if(i == ITEM_HEIGHT && !hasHeight)
+            continue;
+          if(i == ITEM_RADIUS && !hasRadius)
+            continue;
+          listItemIDs[listItemCount++] = i;
+        }
+
+        //handle navigation
+        changeFocusOnUpDown(listItemCount);
+        static uint8_t topItem = 1;
+        if(focusedItem < topItem)
+          topItem = focusedItem;
+        while(focusedItem >= topItem + 6)
+          topItem++;
+        
+        toggleEditModeOnSelectClicked();
+        
+        //fill list and edit items
+        for(uint8_t line = 0; line < 6 && line < listItemCount; line++)
+        {
+          uint8_t ypos = 8 + line * 8;
+          
+          if((topItem - 1 + line) >= listItemCount)
+            break;
+          
+          uint8_t itemID = listItemIDs[topItem - 1 + line];
+          bool isFocused = (itemID == listItemIDs[focusedItem - 1]);
+          bool edit = (isFocused && isEditMode);
+          
+          if(isFocused)
+            drawCursor(36, ypos);
+          
+          display.setCursor(18, ypos);
+          switch(itemID)
+          {
+            case ITEM_TEST_ID:
+              {
+                display.print(F("Fn:"));
+                display.setCursor(44, ypos);
+                strlcpy_P(textBuff, (const char*) &itemStr[td->testId], sizeof(textBuff));
+                display.print(textBuff);
+                if(edit)                  
+                  td->testId = incDec(td->testId, 0, TEST_COUNT - 1, INCDEC_WRAP, INCDEC_SLOW);
+              }
+              break;
+            
+            case ITEM_X0:
+              {
+                if(hasX1)
+                  display.print(F("x0:"));
+                else
+                  display.print(F("x:"));
+                display.setCursor(44, ypos);
+                display.print(td->x0);
+                if(edit)                  
+                  td->x0 = incDec(td->x0, 0, 255, INCDEC_WRAP, INCDEC_NORMAL_NO_SPEED_UP);
+              }
+              break;
+              
+            case ITEM_Y0:
+              {
+                if(hasY1)
+                  display.print(F("y0:"));
+                else
+                  display.print(F("y:"));
+                display.setCursor(44, ypos);
+                display.print(td->y0);
+                if(edit)                  
+                  td->y0 = incDec(td->y0, 0, 255, INCDEC_WRAP, INCDEC_NORMAL_NO_SPEED_UP);
+              }
+              break;
+              
+            case ITEM_X1:
+              {
+                display.print(F("x1:"));
+                display.setCursor(44, ypos);
+                display.print(td->x1);
+                if(edit)                  
+                  td->x1 = incDec(td->x1, 0, 255, INCDEC_WRAP, INCDEC_NORMAL_NO_SPEED_UP);
+              }
+              break;
+              
+            case ITEM_Y1:
+              {
+                display.print(F("y1:"));
+                display.setCursor(44, ypos);
+                display.print(td->y1);
+                if(edit)                  
+                  td->y1 = incDec(td->y1, 0, 255, INCDEC_WRAP, INCDEC_NORMAL_NO_SPEED_UP);
+              }
+              break;
+              
+            case ITEM_WIDTH:
+              {
+                display.print(F("w:"));
+                display.setCursor(44, ypos);
+                display.print(td->w);
+                if(edit)                  
+                  td->w = incDec(td->w, 0, 255, INCDEC_WRAP, INCDEC_NORMAL_NO_SPEED_UP);
+              }
+              break;
+              
+            case ITEM_HEIGHT:
+              {
+                display.print(F("h:"));
+                display.setCursor(44, ypos);
+                display.print(td->h);
+                if(edit)                  
+                  td->h = incDec(td->h, 0, 255, INCDEC_WRAP, INCDEC_NORMAL_NO_SPEED_UP);
+              }
+              break;
+              
+            case ITEM_RADIUS:
+              {
+                display.print(F("r:"));
+                display.setCursor(44, ypos);
+                display.print(td->r);
+                if(edit)                  
+                  td->r = incDec(td->r, 0, 255, INCDEC_WRAP, INCDEC_NORMAL_NO_SPEED_UP);
+              }
+              break;
+          }
+        }
+        
+        //Draw scroll bar
+        drawScrollBar(123, 8, listItemCount, topItem, 6, 6 * 8);
+        
+        //Exit
+        if(heldButton == KEY_SELECT)
+        {
+          free(td); //free the memory
+          td = NULL; //set the pointer to NULL to avoid dangling pointer issues
+          changeToScreen(SCREEN_DEBUG);
+        }
+      }
       break;
     
     default:

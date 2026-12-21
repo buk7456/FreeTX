@@ -210,6 +210,7 @@ The Debug menu contains options intended primarily for troubleshooting, developm
 - **Long press delay:** Sets the duration that a physical button must be held before a long-press event is recognized. This setting applies to both UI buttons and trim buttons.
 - **Key repeat interval:** Sets the time interval between repeated key events when scrolling through menus and some options, effectively determining the scrolling speed.
 - **Fixed loop time:** Sets the fixed loop time of the main program loop.
+- **Graphics test:** Allows the user to perform tests of the graphics library functions.
 - **Dump EEPROM:** Displays a hexadecimal dump of the EEPROM contents.
 - **Back up settings:** Backs up system settings to the SD card. Model-specific settings are not included in this backup.
 - **Restore settings:** Restores system settings from the SD card.

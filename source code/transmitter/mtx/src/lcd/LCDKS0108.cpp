@@ -39,7 +39,8 @@ LCDKS0108::LCDKS0108(int8_t rs, int8_t en, int8_t cs1, int8_t cs2) : GFX(LCDWIDT
 
 //--------------------------------------------------------------------------------------------------
 
-// the most basic function, set a single pixel
+// The most basic function, set a single pixel.
+
 void LCDKS0108::drawPixel(uint8_t x, uint8_t y, uint8_t color)
 {
   if(x >= LCDWIDTH || y >= LCDHEIGHT) 
@@ -53,7 +54,8 @@ void LCDKS0108::drawPixel(uint8_t x, uint8_t y, uint8_t color)
 
 //--------------------------------------------------------------------------------------------------
 
-// the most basic function, get a single pixel
+// The most basic function, get a single pixel.
+
 uint8_t LCDKS0108::getPixel(uint8_t x, uint8_t y)
 {
   if(x >= LCDWIDTH || y >= LCDHEIGHT) 
@@ -65,7 +67,8 @@ uint8_t LCDKS0108::getPixel(uint8_t x, uint8_t y)
 //--------------------------------------------------------------------------------------------------
 
 //Faster implementation than regular drawVLine
-//Credit: cbm80amiga's ST7567 library https://github.com/cbm80amiga/ST7567_FB
+//Portions of code credited to cbm80amiga's ST7567 library https://github.com/cbm80amiga/ST7567_FB
+
 void LCDKS0108::drawVLine(uint8_t x, uint8_t y, uint8_t h, uint8_t color)
 {
   if(x >= LCDWIDTH) 
@@ -74,30 +77,26 @@ void LCDKS0108::drawVLine(uint8_t x, uint8_t y, uint8_t h, uint8_t color)
   if(h == 0)
     return;
   
-  if(y >= LCDHEIGHT) 
+  int16_t spill = (int16_t) h - 256 + y;
+  if(spill > 0)
   {
-    //Handle the uint8_t wrapping around.
-    //For example the y position passed to the function could be negative. In this case 
-    //we draw the portion visible, instead of just returning from the function.
-    uint8_t p = (255 - y) + 1;
-    if(p >= h || p >= 64)
-      return;
-    else
-    {
-      y = 0;
-      h -= p;
-    }
+    uint8_t hSpill = (spill <= 64) ? spill : 64;
+    drawVLine(x, 0, hSpill, color); //recursion
   }
   
+  if(y >= LCDHEIGHT)
+    return;
+
   uint8_t y0 = y;
-  uint8_t y1 = y0 + h - 1;
-  if(y1 >= LCDHEIGHT)
-    y1 = LCDHEIGHT - 1;
-  
-  //determine the start and end page in the display buffer (0 to 7). The display buffer is divided
-  //into 8 pages, just like the LCD's RAM, with each page containing 128 bytes (columns)
-  uint8_t y8s = y0/8; //start page
-  uint8_t y8e = y1/8; //end page
+  int16_t y1QQ = (int16_t) y0 + h - 1;
+  if(y1QQ >= LCDHEIGHT)
+    y1QQ = LCDHEIGHT - 1;
+  uint8_t y1 = y1QQ;
+
+  //Determine the start and end page in the display buffer (0 to 7). The display buffer is divided
+  //into 8 pages, just like the LCD's RAM, with each page containing 128 bytes (columns).
+  uint8_t y8s = y0 / 8; //start page
+  uint8_t y8e = y1 / 8; //end page
   
   const uint8_t ystab[8] = {0xff, 0xfe, 0xfc, 0xf8, 0xf0, 0xe0, 0xc0, 0x80};
   const uint8_t yetab[8] = {0x01, 0x03, 0x07, 0x0f, 0x1f, 0x3f, 0x7f, 0xff};
@@ -132,45 +131,39 @@ void LCDKS0108::drawVLine(uint8_t x, uint8_t y, uint8_t h, uint8_t color)
 
 //Faster implementation than regular drawHLine
 //Achieves speed by eliminating calls to drawPixel() in the loops.
-//Credit: cbm80amiga's ST7567 library https://github.com/cbm80amiga/ST7567_FB
+
 void LCDKS0108::drawHLine(uint8_t x, uint8_t y, uint8_t w, uint8_t color)
 {
-  if(y >= LCDHEIGHT) 
+  if(y >= LCDHEIGHT || w == 0)
     return;
   
-  if(w == 0)
-    return;
-  
-  if(x >= LCDWIDTH) 
+  int16_t spill = (int16_t) w - 256 + x;
+  if(spill > 0)
   {
-    //Handle the uint8_t wrapping around.
-    //For example the x position passed to the function could be negative. In this case 
-    //we draw the portion visible, instead of just returning from the function.
-    uint8_t p = (255 - x) + 1;
-    if(p >= w || p >= 64)
-      return;
-    else
-    {
-      x = 0;
-      w -= p;
-    }
+    uint8_t wSpill = (spill <= 128) ? spill : 128;
+    drawHLine(0, y, wSpill, color); //recursion
   }
   
+  if(x >= LCDWIDTH)
+    return;
+
   uint8_t x0 = x;
-  uint8_t x1 = x0 + w - 1;
-  if(x1 >= LCDWIDTH)
-    x1 = LCDWIDTH - 1;
+  int16_t x1QQ = (int16_t) x0 + w - 1;
+  if(x1QQ >= LCDWIDTH)
+    x1QQ = LCDWIDTH - 1;
+  uint8_t x1 = x1QQ;
   
-  uint8_t mask = 1 << (y&7);
+  uint8_t mask = 1 << (y & 7);
+  uint8_t *ptr = &dispBuffer[(y / 8) * LCDWIDTH + x0];
   if(color)
   {
     for(uint8_t k = x0; k <= x1; k++)
-      dispBuffer[(y/8)*LCDWIDTH+k] |= mask;
+      *ptr++ |= mask;
   }
   else
   {
     for(uint8_t k = x0; k <= x1; k++)
-      dispBuffer[(y/8)*LCDWIDTH+k] &= ~mask;
+      *ptr++ &= ~mask;
   }
 }
 
@@ -178,48 +171,85 @@ void LCDKS0108::drawHLine(uint8_t x, uint8_t y, uint8_t w, uint8_t color)
 
 // Faster implementation of drawChar
 // 5x7 font 
+
 void LCDKS0108::drawChar(uint8_t x, uint8_t y, unsigned char c, uint8_t color)
 {
-  if(x >= (LCDWIDTH - 5) || y >= LCDHEIGHT) 
-    return;
-  
-  uint8_t y0 = y;
-  uint8_t y1 = y0 + 7;
-  if(y1 >= LCDHEIGHT)
-    y1 = LCDHEIGHT - 1;
-  
-  //determine the start and end page in the display buffer (0 to 7). The display buffer is divided
-  //into 8 pages, just like the LCD's RAM, with each page containing 128 bytes (columns)
-  uint8_t y8s = y0/8; //start page
-  uint8_t y8e = y1/8; //end page
+  const uint8_t FONT_W = 5;
+  const uint8_t FONT_H = 8;
 
-  //determine how much to bit shift.
-  uint8_t sShift = y0 % 8;
-  uint8_t eShift = 8 - sShift;
-  
-  //read a 'line' (vertical) from the character and draw it.
-  uint16_t s = y8s * LCDWIDTH;
-  uint16_t e = y8e * LCDWIDTH; 
-  uint16_t cc = (uint16_t) 5 * c; 
-  uint8_t line;
-  if(color)
+  uint8_t w = FONT_W; // visible columns
+  uint8_t skip = 0; // font columns hidden off the left edge
+
+  // Horizontal clipping. A "negative" x arrives as 256 - p.
+  if(x >= LCDWIDTH)
   {
-    for(uint8_t i = 0; i < 5; i++, x++)
-    { 
-      line = pgm_read_byte(&font[cc+i]);
-      dispBuffer[s+x] |= (line << sShift);
-      if(y8s != y8e)           
-        dispBuffer[e+x] |= (line >> eShift); 
-    }
+    uint8_t p = (255 - x) + 1; // columns hanging off the left edge
+    if(p >= w)
+      return;
+    x = 0;
+    w -= p;
+    skip = p; // start reading the font at column p
+  }
+  else if(x > LCDWIDTH - FONT_W)
+  {
+    w = LCDWIDTH - x; // columns hanging off the right edge
+  }
+
+  // Vertical clipping. A "negative" y arrives as 256 - p.
+  // Each buffer byte is a column of 8 pixels with bit 0 at the top, so a glyph column
+  // is written to the start page with a left shift, and the bits that spill over go to
+  // the next page with a right shift.
+  uint16_t sOffset, eOffset; // buffer offset of the start page and end page
+  uint8_t sShift = 0, eShift;
+  bool drawStart = true;
+  bool drawEnd;
+
+  if(y >= LCDHEIGHT)
+  {
+    uint8_t p = (255 - y) + 1; // rows hanging off the top edge
+    if(p >= FONT_H)
+      return;
+    // shifting right by p discards the hidden top rows.
+    drawStart = false;
+    drawEnd = true;
+    eOffset = 0;
+    eShift = p;
+    sOffset = 0;
   }
   else
   {
-    for(uint8_t i = 0; i < 5; i++, x++)
-    { 
-      line = pgm_read_byte(&font[cc+i]);
-      dispBuffer[s+x] &= ~(line << sShift); 
-      if(y8s != y8e) 
-        dispBuffer[e+x] &= ~(line >> eShift); 
+    sOffset = (uint16_t)(y / 8) * LCDWIDTH;
+    sShift = y % 8;
+    eOffset = sOffset + LCDWIDTH;
+    eShift = 8 - sShift;
+    // Needs a second page only if the glyph straddles two pages and one exists.
+    // Bits shifted past bit 7 are truncated on store, which clips the bottom edge.
+    drawEnd = (sShift != 0) && ((y / 8) < (LCDHEIGHT / 8 - 1));
+  }
+
+  // Index of the character in the font table, skipping any hidden left columns.
+  uint16_t cc = (uint16_t) FONT_W * c + skip;
+
+  // Write to the display buffer, one glyph column at a time.
+  for(uint8_t i = 0; i < w; i++, x++)
+  {
+    uint8_t line = pgm_read_byte(&font[cc + i]);
+
+    if(drawStart)
+    {
+      uint8_t bits = line << sShift;
+      if(color)
+        dispBuffer[sOffset + x] |= bits;
+      else
+        dispBuffer[sOffset + x] &= ~bits;
+    }
+    if(drawEnd)
+    {
+      uint8_t bits = line >> eShift;
+      if(color)
+        dispBuffer[eOffset + x] |= bits;
+      else
+        dispBuffer[eOffset + x] &= ~bits;
     }
   }
 }
@@ -228,6 +258,7 @@ void LCDKS0108::drawChar(uint8_t x, uint8_t y, unsigned char c, uint8_t color)
 
 //This low level function directly writes to the LCD, skipping the frame buffer altogether.
 //It comes in handy when we want speed.
+
 void LCDKS0108::writePageColumn(uint8_t page, uint8_t column, uint8_t val)
 {
   //Page 0 to 7, column 0 to 127

@@ -342,7 +342,11 @@ void ui_handler_mixer()
         //Draw mixer curve preview
         focusedMixIdx = thisMixIdx;
         if(Sys.showCurvePreviewInMixer && mxr->operation != MIX_HOLD)
+        {
+          if(!focusedMixIsActive)
+            hasCrossHairs = false;
           drawMixerCurvePreview(mxr, hasCrossHairs);
+        }
         
         //Show context menu icon
         display.fillRect(120, 0, 8, 7, WHITE);
@@ -1015,7 +1019,7 @@ void ui_handler_mixer()
             uint8_t mixIdx = listItemIDs[tooltipIdx];
             mixer_params_t *mxr = &Model.Mixer[mixIdx];
   
-            char strQQ[3][11]; //3 lines, each 11 characters including null
+            char strQQ[4][11]; //4 lines, each 11 characters including null
             memset(strQQ, 0, sizeof(strQQ));
   
             // offset
@@ -1050,20 +1054,38 @@ void ui_handler_mixer()
               itoa(mxr->curveVal + 1, textBuff, 10);
               strlcat(strQQ[1], textBuff, sizeof(strQQ[1]));
             }
+
+            //flight mode
+            if(mxr->flightMode != 0xff)
+            {
+              strlcpy_P(strQQ[2], PSTR("Fmd"), sizeof(strQQ[2]));
+              bool delimit = false;
+              for(uint8_t i = 0; i < NUM_FLIGHT_MODES; i++)
+              {
+                if((mxr->flightMode >> i) & 0x01)
+                {
+                  if(delimit)
+                    strlcat_P(strQQ[2], PSTR(","), sizeof(strQQ[2]));
+                  itoa(i + 1, textBuff, 10);
+                  strlcat(strQQ[2], textBuff, sizeof(strQQ[2]));
+                  delimit = true;
+                }
+              }
+            }
   
             //delay, slow
             bool hasDelay = (mxr->delayUp != 0 || mxr->delayDown != 0) ? true : false;
             bool hasSlow = (mxr->slowUp != 0 || mxr->slowDown != 0) ? true : false;
             if(hasDelay && hasSlow)
-              strlcpy_P(strQQ[2], PSTR("Dly, Slow"), sizeof(strQQ[2]));
+              strlcpy_P(strQQ[3], PSTR("Dly, Slow"), sizeof(strQQ[3]));
             else if(hasDelay)
-              strlcpy_P(strQQ[2], PSTR("Dly"), sizeof(strQQ[2]));
+              strlcpy_P(strQQ[3], PSTR("Dly"), sizeof(strQQ[3]));
             else if(hasSlow)
-              strlcpy_P(strQQ[2], PSTR("Slow"), sizeof(strQQ[2]));
+              strlcpy_P(strQQ[3], PSTR("Slow"), sizeof(strQQ[3]));
   
             //draw, skipping empty lines
             uint8_t lineCount = 0;
-            for(uint8_t i = 0; i < 3; i++)
+            for(uint8_t i = 0; i < 4; i++)
             {
               if(!isEmptyStr(strQQ[i], sizeof(strQQ[0])))
                 lineCount++;
@@ -1074,9 +1096,6 @@ void ui_handler_mixer()
               uint8_t ypos = isTopAligned ? (((tooltipIdx - topIdx) - 3) * 9 + 4 + ((3 - lineCount) * 8)) : ((tooltipIdx - topIdx) * 9 + 20);
               uint8_t height = lineCount * 8 + 3;
               uint8_t width = 65;
-              //recalculate width if only Delay or Slow
-              if(strlen(strQQ[0]) == 0 && strlen(strQQ[1]) == 0)
-                width = strlen(strQQ[2]) * 6 + 5;
               //clear area
               display.fillRect(57, ypos - 2, width + 5, height + 6, WHITE); 
               //draw bounding frame
@@ -1103,9 +1122,9 @@ void ui_handler_mixer()
                 display.drawBitmap(66, ypos - 3, tooltip_connector_up_left, 4, 4, BLACK, WHITE);
               //print the strings
               uint8_t line = 0;
-              for(uint8_t i = 0; i < 3; i++)
+              for(uint8_t i = 0; i < 4; i++)
               {
-                if(isEmptyStr(strQQ[i], sizeof(strQQ[0])))
+                if(strQQ[i][0] == 0)
                   continue;
                 else
                 {
@@ -1126,7 +1145,7 @@ void ui_handler_mixer()
         }
       }
       break;
-    
+
     default:
       {
         changeToScreen(SCREEN_HOME);
