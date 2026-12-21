@@ -20,5 +20,6 @@ extern int16_t mixSources[MIX_SOURCES_COUNT];
 extern uint8_t focusedMixIdx;
 extern int16_t focusedMixInputVal;
 extern int16_t focusedMixOutputVal;
+extern bool    focusedMixIsActive;
 
 #endif
