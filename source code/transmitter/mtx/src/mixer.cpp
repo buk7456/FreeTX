@@ -17,6 +17,7 @@ int16_t mixSources[MIX_SOURCES_COUNT];
 int16_t focusedMixInputVal = 0;
 int16_t focusedMixOutputVal = 0;
 uint8_t focusedMixIdx = 0;
+bool    focusedMixIsActive = false;
 
 //variables to help with 'delay', 'slow' and 'hold' mixer features
 static union {
@@ -261,6 +262,7 @@ void computeChannelOutputs()
 
   focusedMixInputVal = 0;
   focusedMixOutputVal = 0;
+  focusedMixIsActive = false;
   
   ///----------------- MIXER LOOP ------------------------
   
@@ -422,6 +424,7 @@ void computeChannelOutputs()
     {
       focusedMixOutputVal = operand;
       focusedMixOutputVal = constrain(focusedMixOutputVal, -500, 500);
+      focusedMixIsActive = true;
     }
     
     //--- TRIM
