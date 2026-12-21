@@ -54,6 +54,15 @@ int16_t incDec(int16_t val, int16_t lowerLimit, int16_t upperLimit, bool wrapEna
       timeOffset = timeVal;
     }
   }
+  else if(initialSpeed == INCDEC_SLOW && finalSpeed == INCDEC_NORMAL_NO_SPEED_UP)
+  {
+    uint16_t timeVal = slowToNormalDelay + Sys.longPressDelay;
+    if(timeQQ > timeVal)
+    {
+      speed = INCDEC_NORMAL_NO_SPEED_UP;
+      timeOffset = timeVal;
+    }
+  }
   else if(initialSpeed == INCDEC_SLOW && finalSpeed == INCDEC_FAST)
   {
     uint16_t timeVal = slowToNormalDelay + Sys.longPressDelay;
@@ -93,6 +102,11 @@ int16_t incDec(int16_t val, int16_t lowerLimit, int16_t upperLimit, bool wrapEna
       delta = 1;
       if(timeQQ > (((uint16_t) 100 * Sys.fixedLoopTime) + timeOffset))
         delta = 2;
+      heldBtnQQ = heldButton;
+      break;
+      
+    case INCDEC_NORMAL_NO_SPEED_UP:
+      delta = 1;
       heldBtnQQ = heldButton;
       break;
       
