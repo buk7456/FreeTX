@@ -49,7 +49,8 @@ LCDST7920::LCDST7920(int8_t rs, int8_t en) : GFX(LCDWIDTH, LCDHEIGHT)
 
 //--------------------------------------------------------------------------------------------------
 
-// the most basic function, set a single pixel
+// The most basic function, set a single pixel.
+
 void LCDST7920::drawPixel(uint8_t x, uint8_t y, uint8_t color)
 {
   if(x >= LCDWIDTH || y >= LCDHEIGHT) 
@@ -64,21 +65,22 @@ void LCDST7920::drawPixel(uint8_t x, uint8_t y, uint8_t color)
 
 //--------------------------------------------------------------------------------------------------
 
-// the most basic function, get a single pixel
+// The most basic function, get a single pixel.
+
 uint8_t LCDST7920::getPixel(uint8_t x, uint8_t y)
 {
   if(x >= LCDWIDTH || y >= LCDHEIGHT) 
     return 0;
   
   uint16_t idx = ((uint16_t) LCDWIDTH * y + x) / 8;
-  // return (dispBuffer[idx] >> (7 - (x & 7))) & 0x1;
   return (dispBuffer[idx] >> (~x & 7)) & 0x1;
 }
 
 //--------------------------------------------------------------------------------------------------
 
 //Faster implementation than regular drawVLine
-//Credit: cbm80amiga's ST7920 library
+//Portions of code credited to cbm80amiga's ST7567 library https://github.com/cbm80amiga/ST7567_FB
+
 void LCDST7920::drawVLine(uint8_t x, uint8_t y, uint8_t h, uint8_t color)
 {
   if(x >= LCDWIDTH) 
@@ -87,25 +89,21 @@ void LCDST7920::drawVLine(uint8_t x, uint8_t y, uint8_t h, uint8_t color)
   if(h == 0)
     return;
   
-  if(y >= LCDHEIGHT) 
+  int16_t spill = (int16_t) h - 256 + y;
+  if(spill > 0)
   {
-    //Handle the uint8_t wrapping around.
-    //For example the y position passed to the function could be negative. In this case 
-    //we draw the portion visible, instead of just returning from the function.
-    uint8_t p = (255 - y) + 1;
-    if(p >= h || p >= 64)
-      return;
-    else
-    {
-      y = 0;
-      h -= p;
-    }
+    uint8_t hSpill = (spill <= 64) ? spill : 64;
+    drawVLine(x, 0, hSpill, color); //recursion
   }
   
+  if(y >= LCDHEIGHT)
+    return;
+
   uint8_t y0 = y;
-  uint8_t y1 = y0 + h - 1;
-  if(y1 >= LCDHEIGHT)
-    y1 = LCDHEIGHT - 1;
+  int16_t y1QQ = (int16_t) y0 + h - 1;
+  if(y1QQ >= LCDHEIGHT)
+    y1QQ = LCDHEIGHT - 1;
+  uint8_t y1 = y1QQ;
   
   uint8_t mask = 0x80 >> (x & 7);
   
@@ -124,34 +122,28 @@ void LCDST7920::drawVLine(uint8_t x, uint8_t y, uint8_t h, uint8_t color)
 //--------------------------------------------------------------------------------------------------
 
 //Faster implementation than regular drawHLine
-//Credit: cbm80amiga's ST7920 library
+//Portions of code credited to cbm80amiga's ST7567 library https://github.com/cbm80amiga/ST7567_FB
+
 void LCDST7920::drawHLine(uint8_t x, uint8_t y, uint8_t w, uint8_t color)
 {
-  if(y >= LCDHEIGHT)
+  if(y >= LCDHEIGHT || w == 0)
     return;
   
-  if(w == 0)
+  int16_t spill = (int16_t) w - 256 + x;
+  if(spill > 0)
+  {
+    uint8_t wSpill = (spill <= 128) ? spill : 128;
+    drawHLine(0, y, wSpill, color); //recursion
+  }
+  
+  if(x >= LCDWIDTH)
     return;
 
-  if(x >= LCDWIDTH)
-  {
-    //Handle the uint8_t wrapping around.
-    //For example the x position passed to the function could be negative. In this case
-    //we draw the portion visible, instead of just returning from the function.
-    uint8_t p = (255 - x) + 1;
-    if(p >= w || p >= 64)
-      return;
-    else
-    {
-      x = 0;
-      w -= p;
-    }
-  }
-
   uint8_t x0 = x;
-  uint8_t x1 = x0 + w - 1;
-  if(x1 >= LCDWIDTH)
-    x1 = LCDWIDTH - 1;
+  int16_t x1QQ = (int16_t) x0 + w - 1;
+  if(x1QQ >= LCDWIDTH)
+    x1QQ = LCDWIDTH - 1;
+  uint8_t x1 = x1QQ;
 
   uint16_t yadd = (y * LCDWIDTH) / 8;
 
@@ -194,141 +186,82 @@ void LCDST7920::drawHLine(uint8_t x, uint8_t y, uint8_t w, uint8_t color)
 // 5x7 font
 void LCDST7920::drawChar(uint8_t x, uint8_t y, unsigned char c, uint8_t color)
 {
-  if(x >= (LCDWIDTH - 5) || y >= LCDHEIGHT) 
-    return;
-  
-  uint8_t jCount = 8;
-  if(y >= LCDHEIGHT - 7)
-    jCount = LCDHEIGHT - y;
+  const uint8_t FONT_W = 5;
+  const uint8_t FONT_H = 8;
 
-  //Determine the start and end horizontal 'page'
-  uint8_t x8s = x / 8;        //start
-  uint8_t x8e = (x + 5) / 8;  //end
-  
-  //Determine how much to bit shift.
+  uint8_t w = FONT_W; // visible columns
+  uint8_t jStart = 0; // first font row to draw
+  uint8_t jStop = FONT_H; // one past the last font row to draw
+
+  // Shifts depend on the original x, so compute them before any clipping.
   uint8_t sShift = x % 8;
   uint8_t eShift = 8 - sShift;
-  
-  //Get the starting index of the character (in the font table)
-  uint16_t cc = (uint16_t) 8 * c; 
 
-  //Write to the display buffer
-  if(color)
+  bool hasXStart = true;
+
+  // Horizontal clipping. A "negative" x arrives as 256 - p.
+  if(x >= LCDWIDTH)
   {
-    if(x8s == x8e)
-    {
-      for(uint8_t j = 0; j < jCount; j++)
-      {
-        uint8_t line = pgm_read_byte(&font_hh[cc + j]);
-        dispBuffer[((uint16_t)(y + j) * LCDWIDTH / 8) + x8s] |= (line >> sShift);
-      }
-    }
-    else
-    {
-      for(uint8_t j = 0; j < jCount; j++)
-      {
-        uint8_t line = pgm_read_byte(&font_hh[cc + j]);
-        dispBuffer[((uint16_t)(y + j) * LCDWIDTH / 8) + x8s] |= (line >> sShift);
-        dispBuffer[((uint16_t)(y + j) * LCDWIDTH / 8) + x8e] |= (line << eShift);
-      }
-    }
+    uint8_t p = (255 - x) + 1; // columns hanging off the left edge
+    if(p >= w)
+      return;
+    x = 0;
+    w -= p;
+    hasXStart = false; // the glyph's first byte is off-screen
   }
-  else
+  else if(x > LCDWIDTH - FONT_W)
   {
-    if(x8s == x8e)
+    w = LCDWIDTH - x;  // columns hanging off the right edge
+  }
+
+  // Vertical clipping. A "negative" y arrives as 256 - p.
+  if(y >= LCDHEIGHT)
+  {
+    uint8_t p = (255 - y) + 1; // rows hanging off the top edge
+    if(p >= FONT_H)
+      return;
+    y = 0;
+    jStart = p; // skip the hidden top rows
+  }
+  else if(y > LCDHEIGHT - FONT_H)
+  {
+    jStop = LCDHEIGHT - y; // draw only the visible top rows
+  }
+
+  // Start and end horizontal 'page' (buffer byte column).
+  uint8_t xs = x / 8;
+  uint8_t xe = (x + w - 1) / 8;
+
+  bool drawStart = hasXStart;
+  bool drawEnd   = !hasXStart || (xe != xs);
+
+  // Index of the character in the font table.
+  uint16_t cc = (uint16_t) 8 * c;
+
+  // Write to the display buffer.
+  for(uint8_t j = jStart; j < jStop; j++)
+  {
+    uint8_t line   = pgm_read_byte(&font_hh[cc + j]);
+    uint16_t offset = (uint16_t)(y + j - jStart) * (LCDWIDTH / 8);
+
+    if(drawStart)
     {
-      for(uint8_t j = 0; j < jCount; j++)
-      {
-        uint8_t line = pgm_read_byte(&font_hh[cc + j]);
-        dispBuffer[((uint16_t)(y + j) * LCDWIDTH / 8) + x8s] &= ~(line >> sShift);
-      }
+      uint8_t bits = line >> sShift;
+      if(color)
+        dispBuffer[offset + xs] |= bits;
+      else
+        dispBuffer[offset + xs] &= ~bits;
     }
-    else
+    if(drawEnd)
     {
-      for(uint8_t j = 0; j < jCount; j++)
-      {
-        uint8_t line = pgm_read_byte(&font_hh[cc + j]);
-        dispBuffer[((uint16_t)(y + j) * LCDWIDTH / 8) + x8s] &= ~(line >> sShift);
-        dispBuffer[((uint16_t)(y + j) * LCDWIDTH / 8) + x8e] &= ~(line << eShift);
-      }
+      uint8_t bits = line << eShift;
+      if(color)
+        dispBuffer[offset + xe] |= bits;
+      else
+        dispBuffer[offset + xe] &= ~bits;
     }
   }
 }
-
-/*
-//The implementation below is actually much slower than regular drawChar(), 
-//due to the conversion code for vertical to horizontal ordering.
-void LCDST7920::drawChar(uint8_t x, uint8_t y, unsigned char c, uint8_t color)
-{
-  if(x >= (LCDWIDTH - 5) || y >= LCDHEIGHT) 
-    return;
-  
-  uint8_t jCount = 8;
-  if(y >= LCDHEIGHT - 7)
-    jCount = LCDHEIGHT - y;
-
-  //Determine the start and end horizontal 'page'
-  uint8_t x8s = x / 8;        //start
-  uint8_t x8e = (x + 5) / 8;  //end
-  
-  //Determine how much to bit shift.
-  uint8_t sShift = x % 8;
-  uint8_t eShift = 8 - sShift;
-  
-  //Get the starting index of the character (in the font table)
-  uint16_t cc = (uint16_t) 5 * c; 
-  
-  //Read a line (horizontal) from the glyph.
-  //Need to convert the character from vertical to horizontal layout.
-
-  uint8_t line[8]; //the font has 8 horizontal lines
-  memset(line, 0, sizeof(line));
-
-  for(uint8_t i = 0; i < 5; i++)
-  {
-    // uint8_t b = pgm_read_byte(&font[cc + i]);
-    uint8_t b = pgm_read_byte(&font[cc + 4 - i]);
-    for(uint8_t j = 0; j < jCount; j++)
-    {
-      line[j] |= (((b >> j) & 1) << (3 + i));
-    }
-  }
-  
-  //Write to the display buffer
-  if(color)
-  {
-    if(x8s == x8e)
-    {
-      for(uint8_t j = 0; j < jCount; j++)
-        dispBuffer[((uint16_t)(y + j) * LCDWIDTH / 8) + x8s] |= (line[j] >> sShift);
-    }
-    else
-    {
-      for(uint8_t j = 0; j < jCount; j++)
-      {
-        dispBuffer[((uint16_t)(y + j) * LCDWIDTH / 8) + x8s] |= (line[j] >> sShift);
-        dispBuffer[((uint16_t)(y + j) * LCDWIDTH / 8) + x8e] |= (line[j] << eShift);
-      }
-    }
-  }
-  else
-  {
-    if(x8s == x8e)
-    {
-      for(uint8_t j = 0; j < jCount; j++)
-        dispBuffer[((uint16_t)(y + j) * LCDWIDTH / 8) + x8s] &= ~(line[j] >> sShift);
-    }
-    else
-    {
-      for(uint8_t j = 0; j < jCount; j++)
-      {
-        dispBuffer[((uint16_t)(y + j) * LCDWIDTH / 8) + x8s] &= ~(line[j] >> sShift);
-        dispBuffer[((uint16_t)(y + j) * LCDWIDTH / 8) + x8e] &= ~(line[j] << eShift);
-      }
-    }
-  }
-}
-*/
 
 //--------------------------------------------------------------------------------------------------
 
