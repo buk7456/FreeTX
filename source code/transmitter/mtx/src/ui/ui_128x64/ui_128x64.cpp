@@ -232,6 +232,7 @@ const ScreenHandler screen_handlers[TOTAL_SCREEN_COUNT] PROGMEM = {
   [CONFIRMATION_BACKUP_SYSTEM_SETTINGS] = ui_handler_system_settings,
   [CONFIRMATION_RESTORE_SYSTEM_SETTINGS] = ui_handler_system_settings,
   [CONFIRMATION_FACTORY_RESET] = ui_handler_system_settings,
+  [SCREEN_GRAPHICS_TEST] = ui_handler_system_settings,
   
   [SCREEN_RECEIVER] = ui_handler_receiver,
   [SCREEN_RECEIVER_CONFIG] = ui_handler_receiver,
