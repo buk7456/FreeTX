@@ -294,6 +294,7 @@ extern const char key_NumericalBatteryIndicator[] PROGMEM;
 extern const char key_ShowSplashScreen[] PROGMEM;
 extern const char key_ShowWelcomeMessage[] PROGMEM;
 extern const char key_AlwaysShowHours[] PROGMEM;
+extern const char key_UseWideScrollbars[] PROGMEM;
 
 extern const char key_Miscellaneous[] PROGMEM;
 extern const char key_AutoSelectMovedControl[] PROGMEM;

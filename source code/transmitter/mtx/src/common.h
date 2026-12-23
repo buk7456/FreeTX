@@ -408,6 +408,7 @@ typedef struct {
   bool     showSplashScreen;
   bool     showWelcomeMessage;
   bool     alwaysShowHours;
+  bool     useWideScrollbars;
   
   //--- misc
   bool     autoSelectMovedControl;

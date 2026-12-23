@@ -251,6 +251,7 @@ void resetSystemParams()
   Sys.showWelcomeMessage = true;
   Sys.useNumericalBatteryIndicator = false;
   Sys.alwaysShowHours = true;
+  Sys.useWideScrollbars = false;
   
   Sys.autoSelectMovedControl = true;
   Sys.mixerTemplatesEnabled = true;

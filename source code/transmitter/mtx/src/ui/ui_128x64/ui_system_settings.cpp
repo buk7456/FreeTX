@@ -284,6 +284,7 @@ void ui_handler_system_settings()
           ITEM_USE_ROUND_CORNERS,
           ITEM_ENABLE_ANIMATIONS,
           ITEM_AUTOHIDE_TRIMS,
+          ITEM_USE_WIDE_SCROLLBARS,
           ITEM_ALWAYS_SHOW_HOURS_FOR_TIMERS,
           ITEM_USE_NUMERICAL_BATTERY_INDICATOR,
           ITEM_SHOW_WELCOME_MSG,
@@ -404,6 +405,15 @@ void ui_handler_system_settings()
                 drawCheckbox(102, ypos, Sys.alwaysShowHours);
                 if(edit)
                   Sys.alwaysShowHours = incDec(Sys.alwaysShowHours, 0, 1, INCDEC_WRAP, INCDEC_PRESSED);
+              }
+              break;
+            
+            case ITEM_USE_WIDE_SCROLLBARS:
+              {
+                display.print(F("Wide scrollbars:")); 
+                drawCheckbox(102, ypos, Sys.useWideScrollbars);
+                if(edit) 
+                  Sys.useWideScrollbars = incDec(Sys.useWideScrollbars, 0, 1, INCDEC_WRAP, INCDEC_PRESSED);
               }
               break;
           }

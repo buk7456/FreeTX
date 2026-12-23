@@ -914,13 +914,17 @@ void ui_handler_mixer()
           
           if(hasTooltip)
           {
-            //scroll line by line
+            //scroll
             isEditMode = true;
+            uint8_t prevPage = thisPage;
             tooltipIdx = incDec(tooltipIdx, listItemCount - 1, 0, INCDEC_WRAP, INCDEC_SLOW);
-            if(tooltipIdx < topIdx)
-              topIdx = tooltipIdx;
-            while(tooltipIdx >= topIdx + 6)
-              topIdx++;
+            //set to the page that has our target
+            thisPage = (tooltipIdx + 6) / 6;
+            if(thisPage != prevPage) //page has changed, recalculate
+            {
+              topIdx = (thisPage - 1) * 6;
+            }
+            
           }
           else
           {
@@ -943,7 +947,7 @@ void ui_handler_mixer()
             
             if(hasTooltip && i == tooltipIdx)
             {
-              display.fillRect(0, ypos - 1, 126, 9, BLACK);
+              display.fillRect(0, ypos - 1, 125, 9, BLACK);
               display.setTextColor(WHITE);
             }
 
@@ -998,16 +1002,27 @@ void ui_handler_mixer()
               getControlSwitchName(textBuff, Model.Mixer[mixIdx].swtch, sizeof(textBuff));
               uint8_t len = strlen(textBuff);
               uint8_t xpos = 127 - len * 6;
-              display.fillRect(xpos, ypos, (len * 6) - 1, 8, display.getTextColor() == BLACK ? WHITE : BLACK); //clear area just in case the preceding text overflowed
-              display.setCursor(xpos, ypos);
-              display.print(textBuff);
+              
+              if(textBuff[0] == '!')
+              {
+                display.setCursor(xpos, ypos);
+                display.print(textBuff[0]);
+                display.setCursor(display.getCursorX() - 1, ypos);
+                display.print(textBuff + 1);
+              }
+              else
+              {
+                display.setCursor(xpos - 1, ypos);
+                display.print(textBuff);
+              }
             }
             
             display.setTextColor(BLACK); //restore
           }
           
           //scrollbar
-          drawScrollBar(127, 8, listItemCount, topIdx + 1, 6, 6 * 9);
+          drawScrollBar(127, 8, numPages, thisPage, 1, 1 * 56);
+            
 
           //toggle tooltip
           if(clickedButton == KEY_SELECT && listItemCount != 0)
@@ -1097,7 +1112,7 @@ void ui_handler_mixer()
               uint8_t height = lineCount * 8 + 3;
               uint8_t width = 65;
               //clear area
-              display.fillRect(57, ypos - 2, width + 5, height + 6, WHITE); 
+              display.fillRect(57, ypos - 2, width + 4, height + 6, WHITE); 
               //draw bounding frame
               if(Sys.useRoundRect)
                 display.drawRoundRect(59, ypos, width, height, 1, BLACK); 

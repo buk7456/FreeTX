@@ -552,6 +552,7 @@ const char key_NumericalBatteryIndicator[] PROGMEM = "NumericalBattery";
 const char key_ShowSplashScreen[] PROGMEM = "ShowSplashScreen";
 const char key_ShowWelcomeMessage[] PROGMEM = "ShowWelcomeMessage";
 const char key_AlwaysShowHours[] PROGMEM = "AlwaysShowHours";
+const char key_UseWideScrollbars[] PROGMEM = "UseWideScrollbars";
 
 const char key_Miscellaneous[] PROGMEM = "Miscellaneous";
 const char key_AutoSelectMovedControl[] PROGMEM = "AutoSelectMovedCtrl";
