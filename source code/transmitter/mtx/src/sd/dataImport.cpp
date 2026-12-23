@@ -1093,6 +1093,8 @@ void extractConfig_Appearance()
     readValue_bool(valueBuff, &Sys.showWelcomeMessage);
   else if(MATCH_P(keyBuff[1], key_AlwaysShowHours))
     readValue_bool(valueBuff, &Sys.alwaysShowHours);
+  else if(MATCH_P(keyBuff[1], key_UseWideScrollbars))
+    readValue_bool(valueBuff, &Sys.useWideScrollbars);
   else
     hasEncounteredInvalidParam = true;
 }
