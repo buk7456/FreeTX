@@ -71,9 +71,10 @@ The System menu provides comprehensive configuration options so you can tailor t
 - **Menu icons:** Show or hide icons in the main menu.
 - **Keep menu position:** Whether to remember the scroll position in the major menus (Main menu, System, Extras, etc.). This setting does not apply to context menus.
 - **Denser menus:** Increases the number of entries shown in the major menus.
-- **Round corners:** Turns on/off rounded corners in menus, dialog boxes, etc.
+- **Round corners:** Enables rounded corners in menus, dialog boxes, etc.
 - **Animations:** Turns animations on/off for toast messages, loading spinners, etc.
 - **Autohide trims:** Hides the trim bars on the home screen when the trims buttons are not being interacted with.
+- **Wide scrollbars:** Increases the width of the scrollbars.
 - **Always show hours:** Whether to always show the hours digits for timers.
 - **Numeric battery voltage:** Replaces the graphical battery gauge with the actual voltage readout on the home screen.
 - **Welcome message:** Turns on/off the "Welcome" message when starting up the handset. 
