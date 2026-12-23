@@ -347,7 +347,7 @@ void ui_handler_receiver()
                 uint8_t ypos = 18 + line * 9;
                 uint8_t item = topItem + line;
                 if(focusedItem == item)
-                  drawCursor(32, ypos);
+                  drawCursor(31, ypos);
                 
                 display.setCursor(0, ypos);
                 uint8_t idx = startIdx + item - 1; 
@@ -359,7 +359,7 @@ void ui_handler_receiver()
                   else
                     display.print(idx + 1 + MAX_CHANNELS_PER_RECEIVER);
                   display.print(F(":"));
-                  display.setCursor(40, ypos);
+                  display.setCursor(39, ypos);
                   if((outputChConfig[idx] & 0x03) == SIGNAL_TYPE_SERVOPWM)
                   {
                     uint8_t servoPWMRangeIdx = (outputChConfig[idx] >> 4) & 0x0F;
