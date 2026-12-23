@@ -773,6 +773,7 @@ void exportSystemData(File& file)
   writeKeyValue_bool(file, 1, key_ShowSplashScreen, Sys.showSplashScreen);
   writeKeyValue_bool(file, 1, key_ShowWelcomeMessage, Sys.showWelcomeMessage);
   writeKeyValue_bool(file, 1, key_AlwaysShowHours, Sys.alwaysShowHours);
+  writeKeyValue_bool(file, 1, key_UseWideScrollbars, Sys.useWideScrollbars);
 
   file.println(F("# ------ Miscellaneous ------"));
 
