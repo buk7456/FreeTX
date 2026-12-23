@@ -1034,6 +1034,8 @@ void drawScrollBar(uint8_t xpos, uint8_t ypos, uint16_t numItems, uint16_t topIt
       barYpos -= 1;
     //draw
     display.drawVLine(xpos, barYpos, barHeight, BLACK);
+    if(Sys.useWideScrollbars)
+      display.drawVLine(xpos - 1, barYpos, barHeight, BLACK);
   }
 }
 
